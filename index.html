@@ -137,6 +137,25 @@ body.jj-online #engine-dialog.jj-real[open]{height:calc(100vh - 54px);height:cal
 #engine-dialog.jj-real .engine-area,#engine-dialog.jj-real .jj-match-table{overscroll-behavior-y:auto}
 }
 </style><style>
+/* Mobile online seats v3: equal card boxes and stable information slots for every seat count. */
+@media(max-width:850px){
+#engine-dialog.jj-real .jj-match-table.three-seat{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"wall wall wall wall" "top1 top1 top2 top2" "center center center center" ". self self ."}
+#engine-dialog.jj-real .jj-match-table.four-seat{grid-template-areas:"wall wall wall" ". top ." "left center right" ". self ."}
+#engine-dialog.jj-real .jj-match-table.five-seat{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-areas:"wall wall wall wall wall wall" ". top1 top1 top2 top2 ." "left left center center right right" ". . self self . ."}
+#engine-dialog.jj-real .jj-match-table:is(.two-seat,.three-seat,.four-seat,.five-seat) .engine-person{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:2px;width:100%;max-width:150px;height:164px;min-height:164px;max-height:164px;padding:4px;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;border-width:2px;scrollbar-width:none}
+#engine-dialog.jj-real .jj-match-table:is(.two-seat,.three-seat,.four-seat,.five-seat) .engine-person::-webkit-scrollbar{display:none}
+#engine-dialog.jj-real .jj-match-table .engine-person>div:first-child{order:0;flex:0 0 auto;max-width:100%}
+#engine-dialog.jj-real .jj-match-table .engine-person>b{order:1;flex:0 0 auto;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
+#engine-dialog.jj-real .jj-match-table .engine-person>.jj-player-score{order:2;flex:0 0 auto;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
+#engine-dialog.jj-real .jj-match-table .engine-person>.jj-player-connection{order:3;flex:0 0 auto;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
+#engine-dialog.jj-real .jj-match-table .engine-person:not(:has(>.jj-player-connection))::after{content:"";order:3;flex:0 0 12px;visibility:hidden}
+#engine-dialog.jj-real .jj-match-table .engine-person>.engine-backs{order:4;flex:0 0 auto;min-height:13px;max-width:100%;margin:0;gap:2px}
+#engine-dialog.jj-real .jj-match-table .engine-person[data-position="self"]::before{content:"";order:4;flex:0 0 13px;visibility:hidden}
+#engine-dialog.jj-real .jj-match-table:is(.two-seat,.three-seat,.four-seat,.five-seat) .engine-person>.engine-discards{order:5;display:flex;align-content:flex-start;justify-content:center;flex:1 0 25px;width:100%;min-height:25px;max-height:49px;margin:0;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;scrollbar-width:thin}
+#engine-dialog.jj-real .jj-match-table:is(.two-seat,.three-seat,.four-seat,.five-seat) .engine-person>.engine-discards:empty{display:flex;visibility:hidden}
+#engine-dialog.jj-real .jj-match-table:is(.four-seat,.five-seat) .engine-person{height:174px;min-height:174px;max-height:174px;padding-inline:3px}
+}
+
 /* PC match viewport layout v3: common-height columns, desktop header toolbar. */
 #jj-pc-match-tools,#jj-pc-match-meta,#jj-pc-match-notices{display:none}
 @media(min-width:851px){
