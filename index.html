@@ -184,7 +184,7 @@ body.jj-online #engine-dialog.jj-real[open]{height:calc(100vh - 62px);height:cal
 #engine-dialog.jj-real .jj-match-table .engine-person[data-position="left"]{grid-area:left}
 #engine-dialog.jj-real .jj-match-table .engine-person[data-position="right"]{grid-area:right}
 #engine-dialog.jj-real .jj-match-table .engine-person[data-position="self"]{grid-area:self}
-#engine-dialog.jj-real .jj-match-table .engine-person{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;align-content:center;align-items:center;column-gap:6px;row-gap:1px;min-height:0;max-height:100%;width:100%;max-width:240px;padding:5px;text-align:left;line-height:1.2;overflow:hidden}
+#engine-dialog.jj-real .jj-match-table .engine-person{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;align-content:center;align-items:center;column-gap:6px;row-gap:1px;min-height:0;max-height:100%;width:100%;max-width:240px;padding:5px;text-align:left;line-height:1.2;overflow:auto;align-content:safe center;overscroll-behavior:contain}
 #engine-dialog.jj-real .jj-match-table .engine-person>div:first-child{grid-column:1;grid-row:1/4;min-width:0;align-self:center}
 #engine-dialog.jj-real .jj-match-table .engine-person .jj-portrait-card{width:clamp(42px,min(5.5vw,8.2dvh),78px);margin:0;border-radius:9px}
 #engine-dialog.jj-real .jj-match-table .engine-person>b{grid-column:2;grid-row:1;font-size:13px;overflow-wrap:anywhere;min-width:0}
@@ -195,7 +195,7 @@ body.jj-online #engine-dialog.jj-real[open]{height:calc(100vh - 62px);height:cal
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards:empty{display:none}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards .engine-tile{width:21px;height:27px;font-size:13px;flex-shrink:0}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards .engine-tile svg{width:15px;height:15px}
-#engine-dialog.jj-real .jj-match-table>.jj-match-center{grid-area:center;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;min-width:0;max-width:100%;width:100%;text-align:center}
+#engine-dialog.jj-real .jj-match-table>.jj-match-center{grid-area:center;display:flex;flex-direction:column;justify-content:safe center;align-items:center;gap:5px;min-width:0;max-width:100%;max-height:100%;overflow:auto;width:100%;text-align:center}
 #engine-dialog.jj-real .jj-match-center .engine-middle{justify-content:center;gap:8px;flex-wrap:wrap;margin:0}
 #engine-dialog.jj-real .jj-match-center #engine-dora,#engine-dialog.jj-real .jj-match-center #engine-last{font-size:12px;gap:4px}
 #engine-dialog.jj-real .jj-match-center :is(#engine-dora,#engine-last) .engine-tile{width:34px;height:44px;font-size:22px}
@@ -661,6 +661,8 @@ const jjPcClose=$('engine-close'),jjPcInfo=$('engine-info'),jjPcViews=$('engine-
 let jjPcMounted=false;
 function jjSyncPcMatchLayout(){
  const on=jjPcMedia.matches&&engineDialog.open&&!!liveMatch&&engineDialog.classList.contains('jj-real');
+ if(on&&liveMatch)jjPcInfo.textContent=roomModes[liveMatch.mode]+' · '+liveMatch.players.length+'인 · 도우미 '+(liveMatch.assist?'ON':'OFF');
+ if(!on&&jjPcMounted&&liveMatch)jjPcInfo.textContent=roomModes[liveMatch.mode]+' · '+liveMatch.players.length+'인 · 도우미 '+(liveMatch.assist?'ON':'OFF')+' · 남은 패 '+liveMatch.wall_count+'개';
  if(on===jjPcMounted)return;
  jjPcMounted=on;
  if(on){
