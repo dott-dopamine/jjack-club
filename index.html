@@ -184,12 +184,13 @@ body.jj-online #engine-dialog.jj-real[open]{height:calc(100vh - 62px);height:cal
 #engine-dialog.jj-real .jj-match-table .engine-person[data-position="left"]{grid-area:left}
 #engine-dialog.jj-real .jj-match-table .engine-person[data-position="right"]{grid-area:right}
 #engine-dialog.jj-real .jj-match-table .engine-person[data-position="self"]{grid-area:self}
-#engine-dialog.jj-real .jj-match-table .engine-person{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;align-content:center;align-items:center;column-gap:6px;row-gap:1px;min-height:0;max-height:100%;width:100%;max-width:240px;padding:5px;text-align:left;line-height:1.2;overflow:auto;align-content:safe center;overscroll-behavior:contain}
-#engine-dialog.jj-real .jj-match-table .engine-person>div:first-child{grid-column:1;grid-row:1/4;min-width:0;align-self:center}
+#engine-dialog.jj-real .jj-match-table .engine-person{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:max-content max-content minmax(14px,max-content) max-content;align-content:center;align-items:center;column-gap:6px;row-gap:1px;min-height:0;max-height:100%;width:100%;max-width:240px;padding:5px;text-align:left;line-height:1.2;overflow:auto;align-content:safe center;overscroll-behavior:contain}
+#engine-dialog.jj-real .jj-match-table .engine-person>div:first-child{grid-column:1;grid-row:1/5;min-width:0;align-self:center}
 #engine-dialog.jj-real .jj-match-table .engine-person .jj-portrait-card{width:clamp(42px,min(5.5vw,8.2dvh),78px);margin:0;border-radius:9px}
 #engine-dialog.jj-real .jj-match-table .engine-person>b{grid-column:2;grid-row:1;font-size:13px;overflow-wrap:anywhere;min-width:0}
-#engine-dialog.jj-real .jj-match-table .engine-person>small{grid-column:2;grid-row:2;font-size:11px;overflow-wrap:anywhere}
-#engine-dialog.jj-real .jj-match-table .engine-person>.engine-backs{grid-column:2;grid-row:3;justify-content:flex-start;gap:2px}
+#engine-dialog.jj-real .jj-match-table .engine-person>.jj-player-score{grid-column:2;grid-row:2;font-size:11px;overflow-wrap:anywhere;min-width:0}
+#engine-dialog.jj-real .jj-match-table .engine-person>.jj-player-connection{grid-column:2;grid-row:3;font-size:11px;line-height:1.25;overflow-wrap:anywhere;min-width:0}
+#engine-dialog.jj-real .jj-match-table .engine-person>.engine-backs{grid-column:2;grid-row:4;justify-content:flex-start;gap:2px}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-backs span{width:10px;height:15px}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards{grid-column:1/-1;justify-content:center;gap:2px;min-height:0;max-height:clamp(23px,5dvh,44px);overflow-y:auto;overflow-x:hidden;margin:1px 0}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards:empty{display:none}
@@ -214,7 +215,7 @@ body.jj-online #engine-dialog.jj-real[open]{height:calc(100vh - 62px);height:cal
 #engine-dialog.jj-real .jj-match-table .engine-person .jj-portrait-card{width:clamp(35px,6.2dvh,55px)}
 #engine-dialog.jj-real .jj-match-table .engine-person{padding:3px;gap:1px 4px}
 #engine-dialog.jj-real .jj-match-table .engine-person>b{font-size:12px}
-#engine-dialog.jj-real .jj-match-table .engine-person>small{font-size:10px}
+#engine-dialog.jj-real .jj-match-table .engine-person>.jj-player-score{font-size:10px}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards{max-height:25px}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards .engine-tile{width:18px;height:23px;font-size:12px}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-backs span{width:8px;height:12px}
@@ -224,16 +225,16 @@ body.jj-online #engine-dialog.jj-real[open]{height:calc(100vh - 62px);height:cal
 
 /* PC online seats v4: larger portraits and readable discard history, within the existing seat grid. */
 @media(min-width:851px){
-#engine-dialog.jj-real .jj-match-table .engine-person{max-width:360px;height:min(100%,192px);padding:9px 10px;column-gap:10px;row-gap:3px;border-radius:15px;box-sizing:border-box;grid-auto-rows:auto}
+#engine-dialog.jj-real .jj-match-table .engine-person{max-width:360px;height:min(100%,192px);padding:9px 10px;column-gap:10px;row-gap:3px;border-radius:15px;box-sizing:border-box;grid-auto-rows:max-content}
 #engine-dialog.jj-real .jj-match-table:is(.two-seat,.three-seat) .engine-person{max-width:400px}
 #engine-dialog.jj-real .jj-match-table.five-seat .engine-person:is([data-position="left"],[data-position="right"]){max-width:300px}
 #engine-dialog.jj-real .jj-match-table .engine-person .jj-portrait-card{width:clamp(52px,min(7vw,10.5dvh),100px);max-width:100%}
 #engine-dialog.jj-real .jj-match-table .engine-person>b{font-size:16px}
-#engine-dialog.jj-real .jj-match-table .engine-person>small{font-size:13px}
+#engine-dialog.jj-real .jj-match-table .engine-person>.jj-player-score{font-size:13px}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-backs{gap:3px}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-backs span{width:12px;height:18px;flex-shrink:0}
-/* Reserve the same third grid row without showing the local player's concealed tiles. */
-#engine-dialog.jj-real .jj-match-table .engine-person[data-position="self"]::before{content:"";grid-column:2;grid-row:3;min-height:18px;visibility:hidden;pointer-events:none}
+/* Reserve the same fourth grid row without showing the local player's concealed tiles. */
+#engine-dialog.jj-real .jj-match-table .engine-person[data-position="self"]::before{content:"";grid-column:2;grid-row:4;min-height:18px;visibility:hidden;pointer-events:none}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards{justify-content:flex-start;align-content:flex-start;gap:4px;max-height:94px;padding:4px 2px 2px;border-top:1px solid #dedfcd;scrollbar-width:thin;box-sizing:border-box}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards .engine-tile{width:34px;height:42px;font-size:21px;border-radius:6px;border-bottom-width:3px;box-sizing:border-box}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards .engine-tile svg{width:23px;height:23px}
@@ -244,7 +245,7 @@ body.jj-online #engine-dialog.jj-real[open]{height:calc(100vh - 62px);height:cal
 #engine-dialog.jj-real .jj-match-table .engine-person{height:min(100%,150px);padding:5px 7px;column-gap:6px;row-gap:2px}
 #engine-dialog.jj-real .jj-match-table .engine-person .jj-portrait-card{width:clamp(38px,8dvh,64px)}
 #engine-dialog.jj-real .jj-match-table .engine-person>b{font-size:14px}
-#engine-dialog.jj-real .jj-match-table .engine-person>small{font-size:12px}
+#engine-dialog.jj-real .jj-match-table .engine-person>.jj-player-score{font-size:12px}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-backs span{width:10px;height:15px}
 #engine-dialog.jj-real .jj-match-table .engine-person[data-position="self"]::before{min-height:15px}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards{max-height:76px;gap:3px;padding-top:3px}
@@ -256,7 +257,7 @@ body.jj-online #engine-dialog.jj-real[open]{height:calc(100vh - 62px);height:cal
 #engine-dialog.jj-real .jj-match-table.five-seat .engine-person:is([data-position="left"],[data-position="right"]){padding-inline:5px;column-gap:4px}
 #engine-dialog.jj-real .jj-match-table.five-seat .engine-person:is([data-position="left"],[data-position="right"]) .jj-portrait-card{width:clamp(35px,4.2vw,50px)}
 #engine-dialog.jj-real .jj-match-table.five-seat .engine-person:is([data-position="left"],[data-position="right"])>b{font-size:13px}
-#engine-dialog.jj-real .jj-match-table.five-seat .engine-person:is([data-position="left"],[data-position="right"])>small{font-size:11px}
+#engine-dialog.jj-real .jj-match-table.five-seat .engine-person:is([data-position="left"],[data-position="right"])>.jj-player-score{font-size:11px}
 #engine-dialog.jj-real .jj-match-table.five-seat .engine-person:is([data-position="left"],[data-position="right"])>.engine-backs span{width:9px;height:14px}
 }
 
@@ -541,7 +542,7 @@ function liveApply(g){if(!g||!g.id||!Number.isInteger(g.revision))return;if(live
  if(!engineDialog.open){if($('room-dialog').open)$('room-dialog').close();engineDialog.show()}
  if(first&&g.revision===0)previewSound('shuffle');else if(!first&&g.revision>liveLastRevision){for(const e of (g.events||[]).filter(e=>e.revision>liveLastRevision)){if(e.kind==='draw')previewSound('draw');else if(e.kind==='discard')previewSound('discard');else if(['chi','pon','ron','tsumo','end'].includes(e.kind))previewSound('turn')}if(previous?.turn!==g.turn&&g.turn===g.self)previewSound('turn')}
  liveLastRevision=g.revision;if(!g.hand?.some(t=>t.id===liveSelected))liveSelected=null;renderLiveMatch()}
-function renderLiveMatch(){const g=liveMatch;if(!g)return;realUI();const locked=liveActionLocked(),mine=g.self===g.turn,turn=g.players.find(p=>p.seat===g.turn),c=g.controls||{},own=g.players.find(p=>p.seat===g.self);$('engine-info').textContent=roomModes[g.mode]+' · '+g.players.length+'인 · 도우미 '+(g.assist?'ON':'OFF')+' · 남은 패 '+g.wall_count+'개';$('engine-status').textContent=g.phase==='ended'?'대전 종료':g.phase==='response'?(g.can_pass?'버림패 확인 · 선언 또는 패스':'다른 참새 응답 대기'):turn.nickname+' 차례 · '+(g.phase==='draw'?'패 뽑기':'버릴 패 선택');$('engine-dora').replaceChildren(roomNode('span','공개 도라 '),previewTile(g.dora.id,true));$('engine-views').replaceChildren(roomNode('small','🔒 '+own.nickname+' 님의 시점 · 서버 동기화'));const other=$('engine-players');other.replaceChildren();for(const p of g.players){const box=roomNode('div',null,'engine-person'+(p.seat===g.turn?' active':'')),av=roomNode('div');av.innerHTML=bird(roomSafeLook(p.look),112);applySceneBackground(av,roomSafeLook(p.look).bg);box.append(av,roomNode('b',p.nickname+(p.seat===g.self?' (나)':'')),roomNode('small',p.points+'점 · 손패 '+p.count+'개'));if(p.seat!==g.self){const backs=roomNode('div',null,'engine-backs');for(let i=0;i<p.count;i++)backs.append(roomNode('span',''));box.append(backs)}const ds=roomNode('div',null,'engine-discards');for(const t of p.discards||[])ds.append(previewTile(t.id,true));box.append(ds);if(p.open?.length){const op=roomNode('div',null,'engine-discards');op.append(roomNode('small','공개 패 '));for(const t of p.open)op.append(previewTile(t.id,true));box.append(op)}other.append(box)}
+function renderLiveMatch(){const g=liveMatch;if(!g)return;realUI();const locked=liveActionLocked(),mine=g.self===g.turn,turn=g.players.find(p=>p.seat===g.turn),c=g.controls||{},own=g.players.find(p=>p.seat===g.self);$('engine-info').textContent=roomModes[g.mode]+' · '+g.players.length+'인 · 도우미 '+(g.assist?'ON':'OFF')+' · 남은 패 '+g.wall_count+'개';$('engine-status').textContent=g.phase==='ended'?'대전 종료':g.phase==='response'?(g.can_pass?'버림패 확인 · 선언 또는 패스':'다른 참새 응답 대기'):turn.nickname+' 차례 · '+(g.phase==='draw'?'패 뽑기':'버릴 패 선택');$('engine-dora').replaceChildren(roomNode('span','공개 도라 '),previewTile(g.dora.id,true));$('engine-views').replaceChildren(roomNode('small','🔒 '+own.nickname+' 님의 시점 · 서버 동기화'));const other=$('engine-players');other.replaceChildren();for(const p of g.players){const box=roomNode('div',null,'engine-person'+(p.seat===g.turn?' active':'')),av=roomNode('div');av.innerHTML=bird(roomSafeLook(p.look),112);applySceneBackground(av,roomSafeLook(p.look).bg);box.append(av,roomNode('b',p.nickname+(p.seat===g.self?' (나)':'')),roomNode('small',p.points+'점 · 손패 '+p.count+'개','jj-player-score'));if(p.seat!==g.self){const backs=roomNode('div',null,'engine-backs');for(let i=0;i<p.count;i++)backs.append(roomNode('span',''));box.append(backs)}const ds=roomNode('div',null,'engine-discards');for(const t of p.discards||[])ds.append(previewTile(t.id,true));box.append(ds);if(p.open?.length){const op=roomNode('div',null,'engine-discards');op.append(roomNode('small','공개 패 '));for(const t of p.open)op.append(previewTile(t.id,true));box.append(op)}other.append(box)}
  const hand=$('engine-hand');hand.replaceChildren();let ids=g.hand.map(t=>t.id).sort((a,b)=>a-b);if(mine&&g.drawn!=null&&ids.includes(g.drawn))ids=ids.filter(t=>t!==g.drawn).concat(g.drawn);for(const t of ids){const b=roomNode('button',null,'engine-pick'+(t===liveSelected?' chosen':'')+(mine&&t===g.drawn?' drawn':''));b.type='button';b.append(previewTile(t));b.disabled=locked||!(mine&&g.phase==='discard');b.onclick=()=>{liveSelected=t;renderLiveMatch()};hand.append(b)}
  $('engine-draw').textContent='패 뽑기';$('engine-draw').disabled=locked||!(mine&&g.phase==='draw');$('engine-discard').disabled=locked||!(mine&&g.phase==='discard'&&ids.includes(liveSelected));$('engine-pass').disabled=locked||!g.can_pass;$('engine-pass').classList.toggle('hidden',!g.can_pass);$('engine-ron').disabled=locked||!c.can_ron;$('engine-ron').classList.remove('hidden');$('engine-tsumo').disabled=locked||!c.can_tsumo;claimRow.replaceChildren();for(const x of c.claims||[]){claimRow.append(roomButton((x.kind==='chi'?'치':'퐁')+' '+x.tiles.map(t=>Math.floor(t/4)===10?'發':Math.floor(t/4)===11?'中':Math.floor(t/4)).join('·'),()=>liveRequest(x.kind,{claim:x.tiles}),'outline',locked))}
  $('engine-last').replaceChildren(roomNode('span','최근 버림패 '),g.last?previewTile(g.last.id,true):roomNode('span','—'));const names={shuffle:'패 섞기',draw:'패 뽑기',discard:'패 버림',response:'응답 완료',pass:'턴 전환',chi:'치',pon:'퐁',ron:'론',tsumo:'쯔모',end:'패 소진',invalid:'화료 조건 미달'};const log=$('engine-log'),logKey=g.id+':'+g.revision;if(log.dataset.liveKey!==logKey){const y=log.scrollTop;log.replaceChildren(...(g.events||[]).slice().reverse().map(e=>roomNode('div',(g.players.find(p=>p.seat===e.seat)?.nickname||'')+' '+(names[e.kind]||'진행'),'small')));log.dataset.liveKey=logKey;log.scrollTop=y;}
@@ -626,7 +627,7 @@ const v15Render=renderLiveMatch;renderLiveMatch=function(){v15Render();const g=l
  for(const p of away){const line=roomNode('div',null,'small'),count=roomNode('strong');count.dataset.until=p.reconnect_until||'';line.append(document.createTextNode(p.nickname+' · 복귀 남은 시간 '),count);v15Presence.append(line)}
  if(g.idle_until){const line=roomNode('div',null,'small'),count=roomNode('span');count.dataset.until=g.idle_until;line.append(document.createTextNode('진행 시간 제한 '),count);v15Presence.append(line)}
  v15Presence.append(roomNode('div','접속 확인 30초 이후 자리 비움 · 3분 미복귀 또는 5분 무진행 시 취소','small'));
- const cards=$('engine-players').children;g.players.forEach((p,i)=>{if(p.connection){const tag=roomNode('small',p.connection==='away'?'🟠 자리 비움':'🟢 접속 중');cards[i]?.append(tag)}});
+ const cards=$('engine-players').children;g.players.forEach((p,i)=>{if(p.connection){const tag=roomNode('small',p.connection==='away'?'🟠 자리 비움':'🟢 접속 중','jj-player-connection');cards[i]?.append(tag)}});
  $('engine-close').textContent='광장으로 (3분 내 복귀)';v15UpdateCountdown();
 };
 const v15Request=liveRequest;liveRequest=async function(action='list',extra={}){if(action!=='list'&&(v15TransportLost||!navigator.onLine))return;return v15Request(action,extra)};
