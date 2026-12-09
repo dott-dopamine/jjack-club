@@ -1,0 +1,1 @@
+alter table jjack_private.request_budgets drop constraint request_budgets_action_check; alter table jjack_private.request_budgets add constraint request_budgets_action_check check(action in ('register','login','search'));
