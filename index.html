@@ -143,7 +143,7 @@ body.jj-online #engine-dialog.jj-real[open]{height:calc(100vh - 54px);height:cal
 body.jj-online>header{width:100%;height:62px;min-height:62px;gap:6px;overflow:hidden;padding-inline:clamp(10px,1.2vw,22px)}
 body.jj-online #jj-brand{min-width:0;padding-right:5px;gap:6px}
 body.jj-online #jj-brand b{font-size:18px}
-body.jj-online #jj-nav{flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;gap:3px}
+body.jj-online #jj-nav{flex:0 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;gap:3px}
 body.jj-online #jj-nav button{font-size:12px;padding:7px 8px}
 body.jj-online #jj-header-logout{font-size:11px;padding:7px 8px}
 body.jj-online>header>a{margin-left:0;font-size:11px}
@@ -153,7 +153,7 @@ body.jj-online #jj-pc-match-tools{display:flex;flex:0 0 auto;align-items:center;
 #jj-pc-match-tools #live-settings input{width:clamp(58px,6vw,105px)!important;max-width:none!important;margin:0!important;padding:0!important}
 #jj-pc-match-tools #live-settings small{font-size:10px}
 #jj-pc-match-tools .jj-game-wallet{border:1px solid #e9dfc7;background:#fffaf0;border-radius:30px;padding:5px 9px;color:#997438;font-size:12px;font-weight:800}
-#jj-pc-match-tools #engine-close{background:#b58249!important;color:#fff!important;border:1px solid #a9743b!important;font-size:12px;font-weight:800;padding:7px 10px}
+#engine-dialog.jj-real #jj-pc-match-notices #engine-close{background:#b58249!important;color:#fff!important;border:1px solid #a9743b!important;font-size:12px;font-weight:800;padding:7px 10px;flex:0 0 auto;white-space:nowrap;margin:0}
 body.jj-online #engine-dialog.jj-real[open]{height:calc(100vh - 62px);height:calc(100dvh - 62px);max-height:none;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:8px clamp(10px,1.2vw,22px);gap:6px}
 #engine-dialog.jj-real .jj-online-top{flex:0 0 auto;min-height:0;margin:0;gap:12px;align-items:center;justify-content:flex-start;flex-wrap:nowrap}
 #engine-dialog.jj-real .jj-online-top>div:first-child{flex:none}
@@ -161,7 +161,7 @@ body.jj-online #engine-dialog.jj-real[open]{height:calc(100vh - 62px);height:cal
 #engine-dialog.jj-real #engine-title{font-size:18px;line-height:1.3;margin:0}
 #engine-dialog.jj-real #jj-pc-match-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;min-width:0;flex:1}
 #engine-dialog.jj-real #jj-pc-match-meta #engine-info,#engine-dialog.jj-real #jj-pc-match-meta #engine-views{font-size:11px;line-height:1.4;margin:0}
-#engine-dialog.jj-real #jj-pc-match-notices{display:flex;align-items:center;justify-content:flex-end;flex:0 1 auto;min-width:0;gap:6px;max-width:56%}
+#engine-dialog.jj-real #jj-pc-match-notices{display:flex;align-items:center;justify-content:flex-end;flex:0 1 auto;min-width:0;gap:8px;max-width:65%}
 #engine-dialog.jj-real #jj-pc-match-notices :is(#match-presence,#match-reward-receipt){margin:0!important;padding:4px 8px!important;font-size:11px;line-height:1.3;min-width:0;max-height:72px;overflow:auto}
 #engine-dialog.jj-real #match-presence .small,#engine-dialog.jj-real #match-reward-receipt .small{font-size:10px;line-height:1.3}
 #engine-dialog.jj-real .jj-online-grid{flex:1 1 0;min-height:0;overflow:hidden;grid-template-columns:minmax(118px,11%) minmax(0,1fr) minmax(190px,18%);gap:10px;align-items:stretch}
@@ -232,6 +232,8 @@ body.jj-online #engine-dialog.jj-real[open]{height:calc(100vh - 62px);height:cal
 #engine-dialog.jj-real .jj-match-table .engine-person>small{font-size:13px}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-backs{gap:3px}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-backs span{width:12px;height:18px;flex-shrink:0}
+/* Reserve the same third grid row without showing the local player's concealed tiles. */
+#engine-dialog.jj-real .jj-match-table .engine-person[data-position="self"]::before{content:"";grid-column:2;grid-row:3;min-height:18px;visibility:hidden;pointer-events:none}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards{justify-content:flex-start;align-content:flex-start;gap:4px;max-height:94px;padding:4px 2px 2px;border-top:1px solid #dedfcd;scrollbar-width:thin;box-sizing:border-box}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards .engine-tile{width:34px;height:42px;font-size:21px;border-radius:6px;border-bottom-width:3px;box-sizing:border-box}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards .engine-tile svg{width:23px;height:23px}
@@ -244,6 +246,7 @@ body.jj-online #engine-dialog.jj-real[open]{height:calc(100vh - 62px);height:cal
 #engine-dialog.jj-real .jj-match-table .engine-person>b{font-size:14px}
 #engine-dialog.jj-real .jj-match-table .engine-person>small{font-size:12px}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-backs span{width:10px;height:15px}
+#engine-dialog.jj-real .jj-match-table .engine-person[data-position="self"]::before{min-height:15px}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards{max-height:76px;gap:3px;padding-top:3px}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards .engine-tile{width:27px;height:34px;font-size:17px}
 #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards .engine-tile svg{width:18px;height:18px}
@@ -702,8 +705,8 @@ function jjSyncPcMatchLayout(){
  if(on===jjPcMounted)return;
  jjPcMounted=on;
  if(on){
-  jjPcTools.append(liveSettings,jjOnlineWallet,jjPcClose);
-  jjPcMeta.append(jjPcInfo,jjPcViews);jjPcNotices.append(v15Presence,v14Receipt);
+  jjPcTools.append(liveSettings,jjOnlineWallet);
+  jjPcMeta.append(jjPcInfo,jjPcViews);jjPcNotices.append(v15Presence,v14Receipt,jjPcClose);
   jjMatchCenter.append(ruleHint,liveMsg);
  }else{
   jjOnlineTop.insertBefore(jjOnlineWallet,jjPcMeta);jjOnlineTop.insertBefore(jjPcClose,jjPcMeta);
