@@ -17,7 +17,7 @@ Deno.serve(async (req: Request) => {
     if(raw.length>4096) return send({error:"요청이 너무 큽니다."},413);
     let input;
     try{input=JSON.parse(raw)}catch{return send({error:"잘못된 요청입니다."},400)}
-    if(!input||typeof input!=="object"||!["list","approve","reject","rename","create_test","reset_test"].includes(input.action)) return send({error:"잘못된 요청입니다."},400);
+    if(!input||typeof input!=="object"||!["list","approve","reject","rename","create_test","reset_test","suspend","restore","archive"].includes(input.action)) return send({error:"잘못된 요청입니다."},400);
     const action=input.action;
     if(action!=="list"&&action!=="create_test"&&(typeof input.account!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.account)))) return send({error:"회원 정보가 올바르지 않습니다."},400);
     if(action==="rename"&&(typeof input.nickname!=="string"||[...input.nickname.trim()].length<1||[...input.nickname.trim()].length>20)) return send({error:"닉네임은 1~20글자입니다."},400);
