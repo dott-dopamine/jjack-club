@@ -72,3 +72,9 @@
 - Supabase 운영 migration `jjack_online_auto_pass`, `jjack_online_eligible_ron_control` 적용. 기존 match_action_rules_dev의 discard 트랜잭션에서 서버의 match_win_score 및 match_claim_options로 자동 패스 대상 판정 후 기존 우선순위·종료 resolver 재사용. 응답 없을 때 즉시 draw/패 소진 종료. 도우미 OFF도 실제 론 가능 여부만 표시하되 점수 정보 비공개 및 직접 쯔모 판정 유지. 기존 모드별 선언 허용 범위(온라인 론, large 치·퐁), 점수, 재화, 전적, 이탈 정책 유지. 연습 모드 미수정.
 - 진행 중 대전 없음 및 advisory lock 확인 후 적용. 첫 migration QA에서 임시 fixture의 revision 0 선 기록 누락으로 트랜잭션 실패, 기록 보완 후 성공. base 2인, small 2/3인, large 4/5인 자동 패스 및 다음 플레이어 draw, 론/치/퐁, 유효 론 패스, 패 소진 종료 10건 통과. 별도 도우미 ON/OFF 4인 치·퐁 우선순위, 자동 패스된 사람의 버튼, 조기 draw 차단, stale revision 거절, OFF 점수 비공개 2건 통과. 직접 DB 규칙 함수의 결정적 fixture 테스트이며 다중 브라우저 검증은 아님. QA 계정·방 0건 및 기존 대전 3건 유지 확인.
 - GitHub main index.html 커밋 `6e12b38a173c10c4112b8f83977572c1f03d1a48`: pass_draw 복합 동작 제거, 온라인 패 뽑기 버튼은 실제 draw 차례에만 활성화, 패스/론 가능 시만 표시, 실제 선언 대기 안내. 기존 폴링 입력 큐 및 revision 검증, PC/모바일 스타일, 연습 UI 유지. 메인 JS 구문 검사 및 원격 파일 재조회 통과. Pages 배포 run 48317345182 최초 확인 시 진행 중. 실제 PC/모바일 브라우저 대전 및 HTTP 로그인 경로 미검증.
+
+## 2026-12-09 4인 실전 테스트 버리기 비활성 수정
+
+- 운영 대전 기록: large 4인, revision 10, 4번 좌석 discard, 남은 패 19개. 첫 버림 후 수동 응답, 2/3번 버림과 자동 패스는 동일 트랜잭션으로 정상 진행. 기존 페이지의 '패스 후 뽑기' 표기는 최신 main에 존재하지 않으므로 이전 클라이언트가 열린 상태로 추정.
+- 원인: 읽기 전용 list 폴링 중 손패 선택 렌더에서 liveBusy가 모든 조작을 잠그고, 동일 snapshot 반환 때 재렌더를 생략하여 버튼이 잠긴 채 유지될 수 있었음. 실제 mutation 및 queued mutation만 조작 잠금, 폴링 중 선택 허용, 큐 처리 후 동일/변경 snapshot 관계없이 잠금 해제 렌더. 기존 revision 검증·중복 방지·오프라인 보호 유지.
+- index.html main `b3f4036bfe78fd0ebeda7ceff3c7ba7d89f40ecb` 반영. 실제 JS 구문 검사, 추출한 실제 렌더/요청 함수의 모의 DOM/네트워크 검증: 폴링 중 선택, 동일 snapshot 후 버리기 활성 유지, 큐 1회 전송, 전송 중 잠금, stale 큐 미전송 및 잠금 해제, 타인 차례 차단 통과. 운영 대전/DB/재화/PC·모바일 CSS 변경 없음. 실제 다중 브라우저 재접속 및 모바일 실기기 미검증.
