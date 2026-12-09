@@ -157,7 +157,7 @@ body.jj-online #engine-dialog.jj-real[open]{height:calc(100vh - 54px);height:cal
 }
 
 /* Mobile online match v4: compact game-first view and one scrolling viewport. */
-.jj-mobile-only,.jj-mobile-history,.jj-mobile-summary{display:none}
+.jj-mobile-only,.jj-mobile-summary,#engine-dialog.jj-real .jj-online-side.jj-mobile-history{display:none}
 @media(max-width:850px){
 body.jj-online>header{display:none!important}
 body.jj-online #engine-dialog.jj-real[open]{height:100vh;height:100dvh;max-height:100dvh;padding:4px 6px max(5px,env(safe-area-inset-bottom));gap:4px}
@@ -807,7 +807,8 @@ function jjSyncPcMatchLayout(){
  }
 }
 const jjPcRender=renderLiveMatch;renderLiveMatch=function(){jjPcRender();jjSyncPcMatchLayout();jjMobileRefresh();};
-if(jjPcMedia.addEventListener)jjPcMedia.addEventListener('change',jjSyncPcMatchLayout);else jjPcMedia.addListener(jjSyncPcMatchLayout);
+function jjSyncMatchViewport(){jjSyncPcMatchLayout();if(!jjPcMedia.matches&&liveMatch&&engineDialog.open)jjMobileRefresh()}
+if(jjPcMedia.addEventListener)jjPcMedia.addEventListener('change',jjSyncMatchViewport);else jjPcMedia.addListener(jjSyncMatchViewport);
 engineDialog.addEventListener('close',jjSyncPcMatchLayout);engineDialog.addEventListener('close',()=>{jjMobileSelect('game');jjMobileSummary.textContent='';jjMobileHistory.replaceChildren()});
 jjUpdateNav();
 </script></body></html>
