@@ -13,7 +13,7 @@ Deno.serve(async (req: Request) => {
   let x;try{x=JSON.parse(raw)}catch{return send({ok:false,code:"invalid"},400)}
   if(!x||!["status","register","login","me","logout","search"].includes(x.action))return send({ok:false,code:"invalid"},400);
   const a=x.action;const str=(v:unknown)=>typeof v==="string"?v:null;
-  const token=a==="me"||a==="logout"?str(x.token):null;
+  const token=a==="register"?str(x.selection):a==="me"||a==="logout"?str(x.token):null;
   const name=a==="register"||a==="login"||a==="search"?str(x.name):null;
   const password=a==="register"||a==="login"?str(x.password):null;
   const nickname=a==="register"?str(x.nickname):null;
