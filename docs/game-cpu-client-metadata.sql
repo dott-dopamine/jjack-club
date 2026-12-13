@@ -1,0 +1,17 @@
+CREATE OR REPLACE FUNCTION jjack_private.room_snapshot(p_account uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+select jsonb_build_object('ok',true,'server_time',now(),'rooms',coalesce((select jsonb_agg(x order by x.created_at desc) from (select r.id,r.title,r.mode,r.capacity,r.assist,r.created_at,a.nickname as host,(select count(*) from jjack_private.room_seats s where s.room_id=r.id) as occupied from jjack_private.rooms r join jjack_private.accounts a on a.id=r.host_id where r.status='waiting' order by r.created_at desc limit 100) x),'[]'::jsonb),'room',(select jsonb_build_object('id',r.id,'title',r.title,'mode',r.mode,'capacity',r.capacity,'assist',r.assist,'is_host',r.host_id=p_account,'ready',s.ready,'can_start',r.host_id=p_account and (select count(*) from jjack_private.room_seats z where z.room_id=r.id)=r.capacity and not exists(select 1 from jjack_private.room_seats z where z.room_id=r.id and z.account_id<>r.host_id and not z.ready),'cpu_reward_percent',(select cr.reward_percent from jjack_private.cpu_rollout cr cross join jjack_private.series_rollout sr where cr.singleton and cr.enabled and sr.singleton and sr.enabled),'can_fill_cpu',r.host_id=p_account and exists(select 1 from jjack_private.cpu_rollout cr cross join jjack_private.series_rollout sr where cr.singleton and cr.enabled and sr.singleton and sr.enabled) and (select count(*) from jjack_private.room_seats z where z.room_id=r.id) between 2 and r.capacity-1 and not exists(select 1 from jjack_private.room_seats z where z.room_id=r.id and z.account_id<>r.host_id and not z.ready),'seats',(select jsonb_agg(jsonb_build_object('seat',z.seat,'nickname',a.nickname,'ready',z.ready,'host',z.account_id=r.host_id,'self',z.account_id=p_account,'look',coalesce(ap.equipped,'{}'::jsonb)) order by z.seat) from jjack_private.room_seats z join jjack_private.accounts a on a.id=z.account_id left join jjack_private.appearance ap on ap.account_id=z.account_id where z.room_id=r.id)) from jjack_private.room_seats s join jjack_private.rooms r on r.id=s.room_id where s.account_id=p_account and r.status='waiting'))
+$function$;
+CREATE OR REPLACE FUNCTION jjack_private.series_snapshot_info(p_account uuid, p_match uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+ select jsonb_build_object('cpu_mixed',exists(select 1 from jjack_private.match_cpu_config where match_id=g.id),'cpu_reward_percent',(select reward_percent from jjack_private.match_cpu_config where match_id=g.id),'hand_no',s.hand_no,'hand_total',s.hand_total,'round',1+(s.hand_no-1)/g.capacity,'dealer',s.dealer_seat,'intermission',jjack_private.series_is_intermission(g.id),'ready',(select count(*) from jjack_private.match_series_ready r where r.match_id=g.id and r.hand_no=s.hand_no),'self_ready',exists(select 1 from jjack_private.match_series_ready r where r.match_id=g.id and r.hand_no=s.hand_no and r.seat=own.seat),'finished',s.hand_no=s.hand_total and g.rewards_settled_at is not null,'standings',(select jsonb_agg(jsonb_build_object('seat',p.seat,'points',p.points,'rank',p.rk) order by p.rk,p.seat) from (select seat,points,dense_rank() over(order by points desc) rk from jjack_private.match_players where match_id=g.id) p))
+ from jjack_private.match_series_state s join jjack_private.matches g on g.id=s.match_id join jjack_private.match_players own on own.match_id=g.id and own.account_id=p_account where g.id=p_match
+$function$;
