@@ -180,7 +180,7 @@ begin
  outdata:=jjack_private.match_start_dev(p_account,p_room);
  if outdata->>'ok' is distinct from 'true' then return outdata;end if;
  mid:=(outdata->'match'->>'id')::uuid;
- if exists(select 1 from jjack_private.series_rollout where singleton and enabled) then perform jjack_private.series_init(mid);end if;
+ if exists(select 1 from jjack_private.series_rollout sr where sr.singleton and sr.enabled) then perform jjack_private.series_init(mid);end if;
  update jjack_private.rooms set status='closed',updated_at=now() where id=p_room;
  perform jjack_private.room_cleanup();
  return jjack_private.match_rules_snapshot(p_account,mid);
