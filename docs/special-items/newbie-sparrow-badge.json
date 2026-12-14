@@ -1,0 +1,30 @@
+{
+  "item_id": "newbie_sparrow_badge",
+  "name": "새내기 참새 배지",
+  "status": "art_draft_pending_special_item_support",
+  "special_item": true,
+  "acquisition": "achievement_only",
+  "normal_sale": false,
+  "random_sale": false,
+  "retroactive": true,
+  "permanent": true,
+  "achievement_condition": null,
+  "seed_reward_change": false,
+  "price": null,
+  "design_approved": false,
+  "slot_proposal": "acc",
+  "notes": "제작팀 인계: 기존 catalog는 일반/희귀/영웅/전설 및 양수 가격만 지원하므로 일반 상품으로 등록하지 않음. 총괄에서 특별 아이템 전용 판매 제외 및 지급 정책을 구현한 후 작업실에 미승인 디자인으로 등록. 업적 조건은 총괄 확정 사항을 적용. 착용 좌표는 기존 브로치 기준 제안값이며 실제 착용 검수 필요.",
+  "art": {
+    "front": {
+      "image": "data:image/webp;base64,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",
+      "pos": [
+        84,
+        97,
+        22,
+        22.28
+      ],
+      "enabled": true
+    },
+    "back": null
+  }
+}
