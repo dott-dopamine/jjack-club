@@ -578,7 +578,7 @@ function bird(look='',size=100){
  if(!look||typeof look!=='object')look={};
  let clothes=!artOverrides.has(look.clothes)&&['overalls','sailor','cape'].includes(look.clothes)?look.clothes:'plain',color=['pink','cream','blue','gold'].includes(look.color)?look.color:'plain',eye=['smile','sleepy','starEyes'].includes(look.eyes)?look.eyes:'normal',key=clothes+'-'+color+'-'+(eye==='normal'?'normal':'blank');
  let eyes={smile:'<path d="M57 65q5-8 10 0m22 0q5-8 10 0" fill="none" stroke="#49311f" stroke-width="2.6" stroke-linecap="round"/>',sleepy:'<path d="M57 64q5 4 10 0m22 0q5 4 10 0" fill="none" stroke="#49311f" stroke-width="2.6" stroke-linecap="round"/>',starEyes:'<path d="M62 58l2 4 5 .5-4 3 1 5-4-3-4 3 1-5-4-3 5-.5Zm32 0 2 4 5 .5-4 3 1 5-4-3-4 3 1-5-4-3 5-.5Z" fill="#845535"/>'};
- return `<svg class="bird" width="${size}" height="${size}" viewBox="-5 -38 166 194" role="img" aria-label="참새" xmlns="http://www.w3.org/2000/svg"><ellipse cx="78" cy="146" rx="43" ry="4" fill="#b5a58b" opacity=".17"/>${wizardBack(look.clothes)}${wizardBack(look.acc)}${wizardBack(look.hat)}<use href="#art-${key}" width="156" height="156"/>${eyes[eye]||''}${accessoryArt(look.clothes)}${accessoryArt(look.acc)}${accessoryArt(look.hat)}</svg>`;
+ return `<svg class="bird" width="${size}" height="${size}" viewBox="-5 -38 166 194" role="img" aria-label="참새" xmlns="http://www.w3.org/2000/svg"><ellipse cx="78" cy="146" rx="43" ry="4" fill="#b5a58b" opacity="${look.bg==='night'?'.19':'.21'}"/>${wizardBack(look.clothes)}${wizardBack(look.acc)}${wizardBack(look.hat)}<use href="#art-${key}" width="156" height="156"/>${eyes[eye]||''}${accessoryArt(look.clothes)}${accessoryArt(look.acc)}${accessoryArt(look.hat)}</svg>`;
 }
 
 
