@@ -1,0 +1,21 @@
+name: Shared match UI regression
+on:
+  push:
+    branches: [fix/shared-match-view-issue-1]
+  pull_request:
+    paths: [index.html, 'tests/shared-match-*', '.github/workflows/shared-match-ui.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/shared-match-adapter.cjs
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/shared-match-browser.cjs
