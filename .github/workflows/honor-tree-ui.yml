@@ -1,0 +1,21 @@
+name: Honor Tree UI regression
+on:
+  push:
+    branches: [main]
+    paths: [index.html, 'tests/honor-tree-browser.cjs', '.github/workflows/honor-tree-ui.yml']
+  pull_request:
+    paths: [index.html, 'tests/honor-tree-browser.cjs', '.github/workflows/honor-tree-ui.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/honor-tree-browser.cjs
