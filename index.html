@@ -212,7 +212,13 @@ body.jj-online #engine-dialog.jj-real .jj-match-table .engine-person::after{disp
 body.jj-online #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards{grid-column:1/-1;grid-row:4;display:flex;align-items:center;align-content:center;justify-content:flex-start;gap:2px;height:23px;min-height:23px;max-height:none;width:100%;padding:0;margin:0;overflow:hidden;flex-wrap:nowrap}
 body.jj-online #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards:empty{display:flex;visibility:hidden}
 body.jj-online #engine-dialog.jj-real .jj-match-table .engine-person>.engine-discards>.engine-tile{width:19px;height:23px;flex:0 0 19px;font-size:13px;border-radius:4px;box-sizing:border-box}
-body.jj-online #engine-dialog.jj-real .jj-match-table .engine-person>.jj-player-open{display:none}
+/* Keep opponents' actual open tiles visible below discards on phones. */
+body.jj-online #engine-dialog.jj-real .jj-match-table .engine-person:has(>.jj-player-open):not([data-position="self"]){height:auto;min-height:80px;align-content:start}
+body.jj-online #engine-dialog.jj-real .jj-match-table .engine-person:not([data-position="self"])>.jj-player-open{display:flex;grid-column:1/-1;grid-row:5;height:auto;min-height:23px;max-height:none;flex-wrap:wrap;align-content:flex-start;align-items:center;justify-content:flex-start;overflow:visible;gap:2px;padding:3px 0 0;margin:0;border-top:1px solid #dedfcd}
+body.jj-online #engine-dialog.jj-real .jj-match-table .engine-person:not([data-position="self"])>.jj-player-open>small{flex:0 0 100%;font-size:10px;line-height:1.2;color:#73603e;white-space:nowrap}
+body.jj-online #engine-dialog.jj-real .jj-match-table .engine-person:not([data-position="self"])>.jj-player-open>.engine-tile{width:19px;height:23px;flex:0 0 19px;font-size:13px}
+body.jj-online #engine-dialog.jj-real .jj-match-table .engine-person:not([data-position="self"])>.jj-player-open>.engine-tile svg{width:13px;height:13px}
+body.jj-online #engine-dialog.jj-real .jj-match-table .engine-person[data-position="self"]>.jj-player-open{display:none}
 body.jj-online #engine-dialog.jj-real .engine-hand{gap:2px;padding:5px 0 1px;flex-wrap:nowrap}
 body.jj-online #engine-dialog.jj-real .engine-pick{padding:1px!important;flex:1 1 0;max-width:49px;min-width:0}
 body.jj-online #engine-dialog.jj-real .engine-pick.drawn{margin-left:3px}
