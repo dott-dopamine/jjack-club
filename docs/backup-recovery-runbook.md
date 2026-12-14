@@ -28,3 +28,10 @@
 - CLI 백업/복원: https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
 - 백업 파일 생성·암호화 보관·격리 복원은 아직 미완료. 기존 4라운드 실전 및 최초 한정판 입고 대기는 변경 없음.
 - 이번 점검에서는 운영 DB, 회원 자산, PC/모바일 화면 및 서버 설정 변경 없음.
+
+## 2026-12-14 무료 백업 실행 도구 준비
+- 공개 GitHub 저장소에는 백업 파일/DB 접속 URL/비밀 키를 저장하지 않는다. GitHub Actions의 공개 저장소 자동 덤프 커밋 방식은 사용하지 않는다.
+- `scripts/backup-dott-db.py` 로컬 실행 도구: dott Session pooler URL을 숨김 입력 또는 로컬 비밀 관리 도구가 제공하는 JJACK_BACKUP_DB_URL 환경변수로 받는다. roles/schema/data 및 migration history 덤프를 별도 암호화 디스크의 임시 작업 폴더에 생성, GPG 공개키로 암호화, 완성된 암호문 및 SHA-256만 남긴다. Git 저장소 경로를 거부하고 CLI 로그를 공개하지 않는다. 평문 임시 파일은 정상 종료 시 삭제하나 강제 종료 시 잔류할 수 있으므로 암호화 디스크 필수.
+- 최초 PC 설정: Python 3.11+, Supabase CLI 및 Docker(공식 가이드), GPG 설치. 운영자만 가진 GPG 키 생성 및 개인키 안전 보관. Supabase dott Connect > Session pooler에서 URL 확인, DB 비밀번호는 숨김 입력으로 제공(채팅 금지). 실제 사용 CLI의 `supabase db dump --help`에서 --remote 및 --yes 지원 확인. 실행: `python scripts/backup-dott-db.py --output "개인 암호화 백업 폴더" --recipient "GPG 공개키 지문"`.
+- 최초 실 DB 덤프/복호화/격리 복구 성공 확인 이후에만 PC 스케줄러와 OS 비밀 저장소를 연결한다. 자동화 예정 주기 매일 1회, 보존 기간은 추후 승인. 현재 스케줄 미설정. Storage 객체 자체와 Edge Function 설정/비밀은 별도 백업 대상. 운영 복구 및 신규 프로젝트는 하지 않음.
+- 참고: https://supabase.com/docs/guides/platform/backups 및 https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore (현재 공식 문서).
