@@ -861,6 +861,18 @@ body.jj-online #engine-dialog.jj-real[data-landscape="true"] .jj-match-table .jj
  #drop-admin .da-panel input:not([type=checkbox]),#drop-admin .da-panel select{min-height:44px}
 }
 </style>
+<style id="jj-online-reactions-hand-v1">
+#engine-dialog.jj-real #jj-emoji-toggle{flex:0 0 auto;min-width:44px;min-height:44px;padding:4px 7px;border:1px solid #d4dcbf;background:#fffdf7;color:#514638;font-size:19px;line-height:1;border-radius:9px}
+#engine-dialog.jj-real #jj-emoji-toggle[aria-expanded="true"]{background:#e3ead1;border-color:#8da16d}
+#jj-emoji-picker{position:fixed;z-index:1200;display:grid;grid-template-columns:repeat(5,minmax(44px,1fr));gap:4px;box-sizing:border-box;width:min(270px,calc(100vw - 16px));padding:7px;background:#fffdf7;border:1px solid #d6d2bc;border-radius:12px;box-shadow:0 6px 20px #524b3630}
+#jj-emoji-picker button{min-width:0;min-height:44px;padding:3px;font-size:22px;background:#f3f1e5;border-radius:8px;line-height:1}
+#engine-dialog.jj-real .jj-match-table .engine-person>div:first-child{position:relative}
+#engine-dialog.jj-real .jj-emoji-bubble{position:absolute;z-index:4;top:1px;right:1px;display:flex;align-items:center;justify-content:center;width:34px;height:34px;background:#fffdf7;border:1px solid #d8d0b9;border-radius:50%;font-size:23px;line-height:1;box-shadow:0 2px 6px #51463830;pointer-events:none}
+@media(max-width:850px){#engine-dialog.jj-real .jj-emoji-bubble{width:25px;height:25px;font-size:17px;top:0;right:0}}
+@media(min-width:851px){body.jj-online #engine-dialog.jj-real:not([data-landscape="true"]) .jj-match-table.four-seat.jj-hand-in-table{grid-template-areas:"wall wall wall" ". top ." "left center right" "hand hand hand" "self self self";grid-template-rows:auto minmax(min-content,1fr) minmax(min-content,1fr) auto minmax(min-content,1fr)}
+body.jj-online #engine-dialog.jj-real .jj-match-table.jj-hand-in-table>#engine-hand{grid-area:hand;justify-self:center;align-self:center;width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:5px 4px 1px;overflow-x:auto;overflow-y:hidden}
+}
+</style>
 <style id="jj-confirmed-claim-notice-v1">
 #engine-dialog.jj-real #engine-status{position:relative}
 #engine-dialog.jj-real #engine-status>.jj-confirmed-claim-notice{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;padding:0 4px;box-sizing:border-box;border-radius:6px;background:#f0f3e2;color:#52663e;line-height:1.2;font-size:inherit;font-weight:800;pointer-events:none}
@@ -1428,8 +1440,8 @@ const jjPcClose=$('engine-close'),jjPcInfo=$('engine-info'),jjPcViews=$('engine-
 let jjPcMounted=false;
 function jjSyncPcMatchLayout(){
  const on=jjPcMedia.matches&&engineDialog.open&&!!liveMatch&&engineDialog.classList.contains('jj-real');
- if(on&&liveMatch)jjPcInfo.textContent=(liveMatch.series?liveMatch.series.round+'라운드 · '+liveMatch.series.hand_no+'/'+liveMatch.series.hand_total+'국 · ':'')+roomModes[liveMatch.mode]+' · '+liveMatch.players.length+'인 · 도우미 '+(liveMatch.assist?'ON':'OFF');
- if(!on&&jjPcMounted&&liveMatch)jjPcInfo.textContent=(liveMatch.series?liveMatch.series.round+'라운드 · '+liveMatch.series.hand_no+'/'+liveMatch.series.hand_total+'국 · ':'')+roomModes[liveMatch.mode]+' · '+liveMatch.players.length+'인 · 도우미 '+(liveMatch.assist?'ON':'OFF')+' · 남은 패 '+liveMatch.wall_count+'개';
+ if(on&&liveMatch)jjPcInfo.textContent=roomModes[liveMatch.mode]+' · '+liveMatch.players.length+'인 · 도우미 '+(liveMatch.assist?'ON':'OFF');
+ if(!on&&jjPcMounted&&liveMatch)jjPcInfo.textContent=roomModes[liveMatch.mode]+' · '+liveMatch.players.length+'인 · 도우미 '+(liveMatch.assist?'ON':'OFF')+' · 남은 패 '+liveMatch.wall_count+'개';
  if(on===jjPcMounted)return;
  jjPcMounted=on;
  if(on){
@@ -1642,6 +1654,8 @@ let jjLandscapeMounted=false;
 function jjSyncActionPosition(){
  const active=engineDialog.open&&!!liveMatch&&engineDialog.classList.contains('jj-real');
  const landscape=active&&jjLandscapeMedia.matches;
+ const handInTable=active&&!landscape&&jjCenterControlsEnabled(active,jjPcMedia.matches,jjTabletMedia.matches)&&jjMatchTable.classList.contains('four-seat');
+ jjMatchTable.classList.toggle('jj-hand-in-table',handInTable);
  if(landscape){
   if(!jjLandscapeMounted){
    jjLandscapeMounted=true;engineDialog.dataset.landscape='true';jjMatchTable.after(jjLandscapeDock);
@@ -1659,6 +1673,7 @@ function jjSyncActionPosition(){
   (jjPcMounted?jjMatchCenter:jjOnlineMain).append(ruleHint,liveMsg);
   if(jjPcMounted)jjPcTools.append(liveSettings,jjOnlineWallet);else{jjOnlineMain.insertBefore(liveSettings,jjOnlineMain.querySelector('.engine-area'));jjOnlineTop.insertBefore(jjOnlineWallet,jjPcMeta);}
  }
+ if(handInTable){if(jjOwnHand.parentElement!==jjMatchTable)jjMatchTable.append(jjOwnHand)}else if(jjOwnHand.parentElement===jjMatchTable)jjMatchTable.after(jjOwnHand);
  const center=jjCenterControlsEnabled(active,jjPcMedia.matches,jjTabletMedia.matches);
  if(center){
   if(ruleControls.parentElement!==jjMatchCenter) $('engine-status').after(ruleControls,claimRow);
@@ -1666,7 +1681,52 @@ function jjSyncActionPosition(){
   jjOwnHand.after(ruleControls,claimRow);
  }
 }
-const jjMeldLiveRender=renderLiveMatch;renderLiveMatch=function(){jjMeldLiveRender();jjSyncActionPosition()};
+const jjMeldLiveRender=renderLiveMatch;renderLiveMatch=function(){jjMeldLiveRender();jjSyncActionPosition();jjRenderEmoji()};
+const jjEmojis=['😊','😂','😭','😡','😱','😏','🤔','👏','💢','❤️'];
+const jjEmojiNames=['미소','웃음','슬픔','화남','놀람','능글','고민','박수','분노','하트'];
+const jjEmojiToggle=roomNode('button','😊','outline hidden');jjEmojiToggle.id='jj-emoji-toggle';jjEmojiToggle.type='button';jjEmojiToggle.title='이모지 감정 표현';jjEmojiToggle.setAttribute('aria-label','이모지 감정 표현');jjEmojiToggle.setAttribute('aria-expanded','false');jjEmojiToggle.setAttribute('aria-controls','jj-emoji-picker');ruleControls.append(jjEmojiToggle);
+const jjEmojiPicker=roomNode('div',null,'hidden');jjEmojiPicker.id='jj-emoji-picker';jjEmojiPicker.setAttribute('role','group');jjEmojiPicker.setAttribute('aria-label','감정 표현 선택');engineDialog.append(jjEmojiPicker);
+let jjEmojiBusy=false,jjEmojiNext=0,jjEmojiLocal=null,jjEmojiTimer=0;
+function jjEmojiAvailable(){return !!(liveMatch&&engineDialog.open&&memberToken&&(liveMatch.phase!=='ended'||liveMatch.series?.intermission))}
+function jjCloseEmoji(){jjEmojiPicker.classList.add('hidden');jjEmojiToggle.setAttribute('aria-expanded','false')}
+function jjPositionEmoji(){if(jjEmojiPicker.classList.contains('hidden'))return;const b=jjEmojiToggle.getBoundingClientRect(),p=jjEmojiPicker.getBoundingClientRect();const w=window.innerWidth,h=window.innerHeight;jjEmojiPicker.style.left=Math.max(8,Math.min(w-p.width-8,b.right-p.width))+'px';jjEmojiPicker.style.top=Math.max(8,Math.min(h-p.height-8,b.top>=p.height+8?b.top-p.height-6:b.bottom+6))+'px'}
+jjEmojiToggle.onclick=()=>{if(!jjEmojiAvailable())return;if(!jjEmojiPicker.classList.contains('hidden')){jjCloseEmoji();return}jjEmojiPicker.classList.remove('hidden');jjEmojiToggle.setAttribute('aria-expanded','true');jjPositionEmoji()};
+document.addEventListener('pointerdown',e=>{if(!jjEmojiPicker.classList.contains('hidden')&&!jjEmojiPicker.contains(e.target)&&!jjEmojiToggle.contains(e.target))jjCloseEmoji()},{capture:true,passive:true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!jjEmojiPicker.classList.contains('hidden')){e.preventDefault();e.stopPropagation();jjCloseEmoji();jjEmojiToggle.focus({preventScroll:true})}},true);
+window.addEventListener('resize',jjCloseEmoji);window.addEventListener('scroll',jjCloseEmoji,true);
+function jjEmojiDuration(reaction,serverNow){const until=Date.parse(reaction?.until);return Number.isInteger(reaction?.id)&&reaction.id>=0&&reaction.id<jjEmojis.length&&Number.isFinite(until)&&Number.isFinite(serverNow)?Math.min(4000,Math.max(0,until-serverNow)):0}
+function jjRenderEmoji(){
+ clearTimeout(jjEmojiTimer);jjEmojiTimer=0;
+ const g=liveMatch,active=jjEmojiAvailable();jjEmojiToggle.classList.toggle('hidden',!g||!engineDialog.open);jjEmojiToggle.disabled=!active||jjEmojiBusy;
+ if(!active)jjCloseEmoji();
+ if(!g)return;
+ const serverNow=v15ClockBase?v15ClockBase.server+performance.now()-v15ClockBase.mono:NaN;
+ let next=Infinity;
+ for(const [i,p] of g.players.entries()){
+  const avatar=jjPlayers.children[i]?.firstElementChild;if(!avatar)continue;
+  let reaction=p.reaction,ms=jjEmojiDuration(reaction,serverNow);
+  if(p.seat===g.self&&jjEmojiLocal?.match===g.id&&jjEmojiLocal.deadline>performance.now()&&(!reaction||Date.parse(jjEmojiLocal.reaction.until)>Date.parse(reaction.until))){reaction=jjEmojiLocal.reaction;ms=jjEmojiLocal.deadline-performance.now()}
+  let bubble=avatar.querySelector('.jj-emoji-bubble');
+  if(ms<=0){bubble?.remove();continue}
+  if(!bubble){bubble=roomNode('span',null,'jj-emoji-bubble');bubble.setAttribute('role','status');avatar.append(bubble)}
+  const emoji=jjEmojis[reaction.id];if(bubble.textContent!==emoji)bubble.textContent=emoji;
+  bubble.setAttribute('aria-label',p.nickname+' '+jjEmojiNames[reaction.id]);next=Math.min(next,ms);
+ }
+ if(Number.isFinite(next))jjEmojiTimer=setTimeout(jjRenderEmoji,Math.max(25,next+15));
+}
+async function jjSendEmoji(id){
+ if(!jjEmojiAvailable()||jjEmojiBusy||performance.now()<jjEmojiNext)return;
+ const match=liveMatch.id,t=memberToken,epoch=memberEpoch; jjCloseEmoji();jjEmojiBusy=true;jjEmojiNext=performance.now()+1500;jjRenderEmoji();
+ try{
+  const res=await fetch(BASE+'/functions/v1/jjack-match-portal',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({token:t,match,action:'react',emoji:id}),cache:'no-store',signal:AbortSignal.timeout(5000)});
+  const d=await res.json();
+  if(memberEpoch!==epoch||memberToken!==t||liveMatch?.id!==match)return;
+  if(d.ok&&d.reaction){const ms=jjEmojiDuration(d.reaction,Date.parse(d.server_time));jjEmojiLocal={match,reaction:d.reaction,deadline:performance.now()+ms};jjRenderEmoji()}
+ }catch{}finally{jjEmojiBusy=false;if(liveMatch?.id===match)jjRenderEmoji()}
+}
+for(const [id,emoji] of jjEmojis.entries()){const b=roomNode('button',emoji);b.type='button';b.setAttribute('aria-label',jjEmojiNames[id]);b.onclick=()=>jjSendEmoji(id);jjEmojiPicker.append(b)}
+engineDialog.addEventListener('close',()=>{jjCloseEmoji();jjEmojiLocal=null;clearTimeout(jjEmojiTimer);jjEmojiToggle.classList.add('hidden')});
+
 
 /* Announce resolved server events, not provisional button presses. Reuse the fixed status area. */
 const jjClaimLabels={chi:'치',pon:'퐁',ron:'론',tsumo:'쯔모'};
@@ -1717,7 +1777,7 @@ const jjClaimNoticeRender=renderLiveMatch;renderLiveMatch=function(){
 };
 engineDialog.addEventListener('close',()=>{jjClaimCursor=null;jjClearClaimNotice();$('engine-status').classList.remove('jj-win-status')});
 
-const jjMeldPreviewRender=renderEnginePreview;renderEnginePreview=function(){$('engine-status').classList.remove('jj-win-status');jjSyncActionPosition();jjMeldPreviewRender()};
+const jjMeldPreviewRender=renderEnginePreview;renderEnginePreview=function(){$('engine-status').classList.remove('jj-win-status');jjSyncActionPosition();jjEmojiToggle.classList.toggle('hidden',!liveMatch);if(!liveMatch)jjCloseEmoji();jjMeldPreviewRender()};
 for(const media of [jjPcMedia,jjTabletMedia,jjLandscapeMedia]){if(media.addEventListener)media.addEventListener('change',jjSyncActionPosition);else media.addListener(jjSyncActionPosition)}
 engineDialog.addEventListener('close',jjSyncActionPosition);
 
