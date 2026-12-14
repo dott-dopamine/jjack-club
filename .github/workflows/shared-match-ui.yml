@@ -1,7 +1,8 @@
 name: Shared match UI regression
 on:
   push:
-    branches: [fix/shared-match-view-issue-1]
+    branches: [main, fix/shared-match-view-issue-1]
+    paths: [index.html, 'tests/shared-match-*', '.github/workflows/shared-match-ui.yml']
   pull_request:
     paths: [index.html, 'tests/shared-match-*', '.github/workflows/shared-match-ui.yml']
 permissions:
