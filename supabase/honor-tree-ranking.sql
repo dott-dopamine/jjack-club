@@ -33,12 +33,18 @@ WITH period AS (
  WHERE v.score>0
 ), ranked AS (
  SELECT *,rank() OVER(PARTITION BY category ORDER BY score DESC) AS position FROM values_by_member
+), art_items AS (
+ SELECT DISTINCT c.item_id
+ FROM ranked r CROSS JOIN LATERAL jsonb_each_text(r.look) x(slot,item_id)
+ JOIN jjack_private.catalog c ON c.item_id=x.item_id
+ WHERE r.position<=10 AND x.slot IN ('hat','acc','clothes','bg','eyes','color')
+ AND (c.approved OR c.rarity='특별' OR EXISTS(SELECT 1 FROM jjack_private.inventory i WHERE i.account_id=r.id AND i.item_id=c.item_id))
 ), cats AS (
  SELECT c.category,coalesce((SELECT jsonb_agg(jsonb_build_object('rank',r.position,'nickname',r.nickname,'look',r.look,'score',r.score,'self',r.id=p_account,'games',r.games,'wins',r.wins) ORDER BY r.position,r.nickname,r.id) FROM ranked r WHERE r.category=c.category AND r.position<=10),'[]'::jsonb) top,
  (SELECT jsonb_build_object('rank',r.position,'score',r.score,'games',r.games,'wins',r.wins) FROM ranked r WHERE r.category=c.category AND r.id=p_account) mine
  FROM (VALUES ('overall'),('wins'),('score'),('play'),('missions'),('collection')) c(category)
 )
-SELECT jsonb_build_object('ok',true,'period',p_period,'month',to_char(now() AT TIME ZONE 'Asia/Seoul','YYYY-MM'),'test',coalesce((SELECT is_test FROM jjack_private.accounts WHERE id=p_account),false),'categories',jsonb_object_agg(category,jsonb_build_object('top',top,'mine',mine))) FROM cats
+SELECT jsonb_build_object('ok',true,'period',p_period,'month',to_char(now() AT TIME ZONE 'Asia/Seoul','YYYY-MM'),'test',coalesce((SELECT is_test FROM jjack_private.accounts WHERE id=p_account),false),'art',coalesce((SELECT jsonb_object_agg(a.item_id,a.published) FROM art_items i JOIN jjack_private.item_art a USING(item_id) WHERE a.published IS NOT NULL),'{}'::jsonb),'categories',jsonb_object_agg(category,jsonb_build_object('top',top,'mine',mine))) FROM cats
 $fn$;
 CREATE OR REPLACE FUNCTION public.jjack_honor_portal(p_token text,p_period text)
 RETURNS jsonb LANGUAGE plpgsql SET search_path TO '' AS $fn$
