@@ -1094,6 +1094,36 @@ body.jj-member-shell:not(.jj-online):not(.jj-practice) #member-home .jj-wallet{f
 }
 #member-home #jj-billboard #drop-news:not(:empty)::before{content:"✦ ";color:#805011;font-weight:900}
 </style>
+<style id="jj-plaza-stable-loading">
+/* Plaza only: reserve the live-card footprint before inventory and announcements arrive.
+   Keep the shared drop panel's mill layout and all purchase logic unchanged. */
+#member-home #jj-home #jj-billboard{height:330px;min-height:330px;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+#member-home #jj-home #jj-home-drop{min-width:0;min-height:0}
+#member-home #jj-home #jj-billboard #drop-member{height:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) 48px 20px;gap:4px;align-content:start}
+#member-home #jj-home #jj-billboard #drop-live{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;align-content:center;overflow-wrap:anywhere}
+#member-home #jj-home #jj-billboard #drop-live>.drop-feature{flex-wrap:nowrap;gap:12px;min-width:0}
+#member-home #jj-home #jj-billboard #drop-live .drop-detail{min-width:0}
+#member-home #jj-home #jj-billboard #drop-live .drop-detail .full{margin-top:8px}
+#member-home #jj-home #jj-billboard #drop-news{display:block;box-sizing:border-box;height:48px;min-height:0;margin:0;padding:4px 9px;overflow:auto;overscroll-behavior:contain;line-height:1.4;overflow-wrap:anywhere}
+#member-home #jj-home #jj-billboard #drop-msg{display:block;box-sizing:border-box;height:20px;min-height:0;margin:0;overflow:auto;line-height:1.4;overflow-wrap:anywhere}
+#member-home #jj-home #jj-billboard :is(#drop-news,#drop-msg):empty{visibility:hidden}
+#member-home #jj-home #jj-home-avatar{aspect-ratio:4/5}
+@media(min-width:1001px){
+ #member-home #jj-home .jj-home-top{grid-template-rows:330px}
+ #member-home #jj-home .jj-home-top>.jj-hero{min-height:330px}
+}
+@media(max-width:600px){
+ #member-home #jj-home #jj-billboard{height:310px;min-height:310px}
+ #member-home #jj-home #jj-billboard #drop-live>.drop-feature{gap:9px}
+ #member-home #jj-home #jj-billboard .drop-art{flex:0 0 100px;min-width:0}
+ #member-home #jj-home #jj-billboard .drop-art>.jj-portrait-card{width:100%;max-width:100%}
+ #member-home #jj-home #jj-billboard #drop-live .drop-detail .full{min-height:44px;padding:6px 8px;font-size:12px}
+ #member-home #jj-home #jj-billboard #drop-refresh{min-height:44px}
+}
+@media(max-width:360px){
+ #member-home #jj-home #jj-billboard .drop-art{flex-basis:88px}
+}
+</style>
 <style id="jj-shop-limited-card">
 /* Use the standard product grid dimensions only in the mill's limited tab.
    The shared drop panel retains its compact horizontal layout in the plaza. */
