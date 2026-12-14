@@ -17,10 +17,16 @@ Deno.serve(async (req: Request) => {
     if(raw.length>4096) return send({error:"요청이 너무 큽니다."},413);
     let input;
     try{input=JSON.parse(raw)}catch{return send({error:"잘못된 요청입니다."},400)}
-    if(!input||typeof input!=="object"||!["list","approve","reject","rename","create_test","reset_test","suspend","restore","archive"].includes(input.action)) return send({error:"잘못된 요청입니다."},400);
+    if(!input||typeof input!=="object"||!["list","approve","reject","rename","create_test","reset_test","suspend","restore","archive","adjust_seeds"].includes(input.action)) return send({error:"잘못된 요청입니다."},400);
     const action=input.action;
     if(action!=="list"&&action!=="create_test"&&(typeof input.account!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.account)))) return send({error:"회원 정보가 올바르지 않습니다."},400);
     if(action==="rename"&&(typeof input.nickname!=="string"||[...input.nickname.trim()].length<1||[...input.nickname.trim()].length>20)) return send({error:"닉네임은 1~20글자입니다."},400);
+    if(action==="adjust_seeds"){
+      if(!Number.isSafeInteger(input.delta)||input.delta===0||Math.abs(input.delta)>1000000||!Number.isSafeInteger(input.expected)||input.expected<0||typeof input.reason!=="string"||[...input.reason.trim()].length<1||[...input.reason.trim()].length>200||typeof input.request!=="string"||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.request)))return send({error:"조정 정보를 확인해 주세요."},400);
+      const rr=await fetch(url+"/rest/v1/rpc/jjack_adjust_seeds",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({p_actor:user.id,p_account:input.account,p_delta:input.delta,p_expected:input.expected,p_reason:input.reason.trim(),p_request:input.request})});
+      if(!rr.ok){const err=await rr.json().catch(()=>({}));return send({error:err.code==="42501"?"대표 관리자만 이용할 수 있습니다.":"씨앗 조정 요청을 처리할 수 없습니다."},err.code==="42501"?403:400);}
+      return send(await rr.json());
+    }
     const test=action==="create_test"||action==="reset_test";
     if(action==="create_test"&&(typeof input.login_name!=="string"||typeof input.nickname!=="string"||typeof input.password!=="string")) return send({error:"테스트 이름, 닉네임, 비밀번호를 입력해 주세요."},400);
     const r=await fetch(url+"/rest/v1/rpc/"+(test?"jjack_test_admin":"jjack_owner_portal"),{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify(test?{p_actor:user.id,p_action:action,p_account:action==="reset_test"?input.account:null,p_login_name:action==="create_test"?input.login_name.trim():null,p_nickname:action==="create_test"?input.nickname.trim():null,p_password:action==="create_test"?input.password:null}:{p_actor:user.id,p_action:action,p_account:action==="list"?null:input.account,p_nickname:action==="rename"?input.nickname.trim():null})});
