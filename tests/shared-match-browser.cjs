@@ -29,6 +29,29 @@ async function checkResponseLayout(page,label){
  const restored=await measure();
  assert.ok(Math.abs(restored.rail[1]-before.rail[1])<=2,label+' rail did not restore');
 }
+// Measure every seat, not just the self card, through draw/select/discard.
+async function checkHandLayout(page,label){
+ const measure=()=>page.evaluate(()=>{const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10)};const h=document.getElementById('engine-hand');return {hand:rect(h),table:rect(document.querySelector('.jj-match-table')),status:rect(document.getElementById('engine-status')),seats:[...document.querySelectorAll('#engine-players .engine-person')].map(rect),tiles:[...h.querySelectorAll('.engine-pick')].map(rect),scroll:h.scrollHeight,client:h.clientHeight};});
+ const fixed=(a,b,phase)=>{for(const k of ['hand','table','status'])for(let i=0;i<4;i++)assert.ok(Math.abs(a[k][i]-b[k][i])<=1,label+' '+phase+' '+k+' moved '+JSON.stringify({a,b}));for(let n=0;n<a.seats.length;n++)for(let i=0;i<4;i++)assert.ok(Math.abs(a.seats[n][i]-b.seats[n][i])<=1,label+' '+phase+' seat '+n+' moved '+JSON.stringify({a,b}));};
+ const original=await page.evaluate(()=>structuredClone(jjViewMatch()));
+ const drawId=await page.evaluate(()=>{const g=jjViewMatch();return Array.from({length:48},(_,i)=>i).find(i=>!g.hand.some(t=>t.id===i)&&i!==g.dora.id)});
+ const set=async phase=>page.evaluate(({g,drawId,phase})=>{const next=structuredClone(g);if(phase==='discard'){next.phase='discard';next.drawn=drawId;next.hand.push({id:drawId});next.players.find(p=>p.seat===next.self).count++;next.wall_count--;}else if(phase==='after'){next.phase='response';next.can_pass=false;next.last={id:drawId,seat:next.self};next.players.find(p=>p.seat===next.self).discards.push({id:drawId});next.wall_count--;}if(jjPracticeState){jjPracticeState=next;jjPracticeSelected=null;}else{liveMatch=next;liveSelected=null;}renderMatchView();},{g:original,drawId,phase});
+ await set('draw');const before=await measure();
+ await set('discard');const drawn=await measure();fixed(before,drawn,'draw');
+ const picks=page.locator('#engine-hand .engine-pick');
+ for(const index of [0,drawn.tiles.length-1]){
+  await picks.nth(index).click();const selected=await measure();fixed(drawn,selected,'select');
+  const a=drawn.tiles[index],b=selected.tiles[index],h=selected.hand;
+  assert.ok(Math.abs(a[2]-b[2])<=1&&Math.abs(a[3]-b[3])<=1,label+' selected tile resized');
+  assert.ok(a[1]-b[1]>=3,label+' selected tile did not rise');
+  assert.ok(b[1]>=h[1]&&b[1]+b[3]<=h[1]+h[3]+1,label+' selected tile clipped '+JSON.stringify({b,h}));
+  assert.ok(selected.scroll<=selected.client+1,label+' vertical hand overflow');
+  for(let j=0;j<drawn.tiles.length;j++)if(j!==index)for(let i=0;i<4;i++)assert.ok(Math.abs(drawn.tiles[j][i]-selected.tiles[j][i])<=1,label+' unselected tile moved');
+  await set('discard');
+ }
+ await set('after');fixed(before,await measure(),'discard');
+ await set('draw');
+}
 const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,375],[844,390],[768,1024],[1024,768],[1180,820],[1440,900]];
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -56,6 +79,7 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
    const geom=async()=>page.evaluate(()=>{const out={};for(const id of ['engine-players','engine-status','engine-hand','engine-draw','engine-discard','engine-ron','engine-tsumo','jj-emoji-toggle']){const el=document.getElementById(id),r=el.getBoundingClientRect();out[id]=[Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)];}return out;});
    const practiceGeom=await geom();
    await checkResponseLayout(page,'practice '+width+'x'+height);
+   await checkHandLayout(page,'practice '+width+'x'+height);
    assert.ok(practiceGeom['engine-hand'][2]>0);
    assert.equal(await page.locator('#engine-draw').isEnabled(),true);
    await page.locator('#engine-draw').click();
@@ -81,6 +105,7 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
    assert.equal(await page.locator('#engine-players .engine-person').count(),4);
    const onlineGeom=await geom();
    await checkResponseLayout(page,'online '+width+'x'+height);
+   await checkHandLayout(page,'online '+width+'x'+height);
    for(const id of ['engine-players','engine-status','engine-hand','engine-draw','engine-discard','engine-ron','engine-tsumo','jj-emoji-toggle']){
     assert.ok(Math.abs(practiceGeom[id][2]-onlineGeom[id][2])<=4,id+' width differs at '+width+'x'+height);
    }
