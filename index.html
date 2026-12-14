@@ -1936,7 +1936,42 @@ function jjHomeRooms(){
 const jjOrigRoomRender=renderRoomLobby;renderRoomLobby=function(){jjOrigRoomRender();jjHomeRooms();};
 function jjShopPreview(){const item=economyItems.find(x=>x.id===jjPreview);const look={...economyEquipped};if(item)look[item.slot]=item.id;$('jj-shophead').classList.toggle('is-preview',!!item);$('jj-shop-tag').textContent=item?'착용 미리보기 · '+slotNames[item.slot]:'꾸미기';$('jj-shop-title').textContent=item?item.name:jjPage==='closet'?'오늘은 뭐 입을까?':'참새는 방앗간을 못 지나쳐!';$('jj-shop-copy').textContent=item?(item.special?'특별 업적 · '+(item.condition||'')+' · '+(economyOwned.includes(item.id)?'획득 완료':Number(item.progress||0)+'/'+Number(item.target||10)):item.rarity+' · '+(economyOwned.includes(item.id)?'보유 중':'🌾 '+Number(item.cost).toLocaleString()+' 씨앗'))+' · 실제 착용 상태는 변경되지 않아요.':jjPage==='closet'?'부위별로 자유롭게 꾸며 보세요.':'입어 보고 마음에 들면 구매하세요!';jjScene($('jj-shop-avatar'),look,190);const actions=$('jj-preview-actions');actions.replaceChildren();if(item){actions.append(roomButton('미리보기 해제',()=>{jjPreview=null;renderEconomy()},'outline jj-preview-clear'));const owned=economyOwned.includes(item.id),worn=economyEquipped[item.slot]===item.id;actions.append(roomButton(owned?(worn?'벗기':'착용하기'):item.special?'획득 조건 달성 필요':'구매하기',()=>{if(owned)mutateEconomy('equip',{slot:item.slot,item:worn?null:item.id});else if(!item.special&&confirm(item.name+' · '+Number(item.cost).toLocaleString('ko-KR')+'씨앗에 구매할까요?'))mutateEconomy('buy',{item:item.id,expected:Number(item.cost)})},'primary',economyBusy||(!owned&&(!item.available||economyBalance<item.cost))));}}
 const jjOldEconomy=renderEconomy;renderEconomy=function(){jjOldEconomy();jjScene($('jj-home-avatar'),economyEquipped,190);jjShopPreview();$('jj-game-wallet-value').textContent=economyBalance.toLocaleString('ko-KR');const root=$('economy-items'),rows=jjEconomyRows().filter(i=>Object.hasOwn(slotNames,i.slot)),cards=[...root.querySelectorAll('.economy-item')];cards.forEach((card,idx)=>{const i=rows[idx];if(!i)return;card.classList.toggle('hidden',jjCategory!=='all'&&i.slot!==jjCategory);const old=card.querySelector('button');if(!old)return;const meta=card.querySelector('small');if(meta){meta.className='jj-rarity '+({희귀:'rare',영웅:'epic',전설:'legend'}[i.rarity]||'');meta.textContent=(i.special?'특별 업적':i.rarity)+' · '+slotNames[i.slot];}const cost=roomNode('b',i.special?(economyOwned.includes(i.id)?'🏅 획득 완료':(i.condition||'특별 업적')+' · '+Number(i.progress||0)+'/'+Number(i.target||10)):economyOwned.includes(i.id)?'보유 중':'🌾 '+Number(i.cost).toLocaleString('ko-KR'),'price');card.insertBefore(cost,old);const row=roomNode('div',null,'jj-item-actions');old.before(row);const b=roomButton(jjPreview===i.id?'미리보기 중':'미리보기',()=>{jjPreview=i.id;renderEconomy();if(!window.matchMedia('(min-width:1001px)').matches)$('jj-shophead').scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});b.classList.toggle('on',jjPreview===i.id);row.append(b,old);old.classList.add('primary');});root.classList.toggle('hidden',jjPage==='shop'&&jjShopTab==='limited');};
-function jjShopControls(){const shop=$('jj-shop-tabs'),cats=$('jj-categories');shop.replaceChildren();cats.replaceChildren();if(jjPage==='shop'){jjTab(shop,'상시 판매',jjShopTab==='normal',()=>{jjShopTab='normal';jjCategory='all';jjPreview=null;jjShopControls();renderEconomy()});jjTab(shop,'비밀 한정판',jjShopTab==='limited',()=>{jjShopTab='limited';jjPreview=null;jjShopControls();renderEconomy();refreshDrops()});jjTab(shop,'🏅 특별 아이템',jjShopTab==='special',()=>{jjShopTab='special';jjCategory='all';jjPreview=null;jjShopControls();renderEconomy();refreshEconomy()});}if(jjPage==='closet')jjTab(shop,'기본 참새로 돌아가기',false,async()=>{for(const slot of Object.keys(economyEquipped)){if(!memberToken)break;await mutateEconomy('equip',{slot,item:null})}});for(const [key,label] of [['all','전체'],...Object.entries(slotNames)])jjTab(cats,label,jjCategory===key,()=>{jjCategory=key;jjShopControls();renderEconomy()});cats.classList.toggle('hidden',jjPage==='shop'&&jjShopTab!=='normal');$('jj-shop-drop').classList.toggle('hidden',jjPage!=='shop'||jjShopTab!=='limited');}
+// Keep the visible outfit unchanged until all existing equip requests have settled.
+let jjClosetResetBusy=false;
+async function jjResetCloset(){
+ if(economyBusy||jjClosetResetBusy||!memberToken)return;
+ const slots=Object.keys(economyEquipped).filter(slot=>economyEquipped[slot]!=null);
+ if(!slots.length){jjPreview=null;renderEconomy();return}
+ const my=memberEpoch,t=memberToken,active=()=>my===memberEpoch&&t===memberToken;
+ let latest=null,error=null,uncertain=false;
+ const sessionEnded=d=>{if(d.code!=='session_invalid'&&d.code!=='closed')return false;clearMember();$('member-msg').textContent='회원 이용 자격 또는 서비스 상태를 확인해 주세요.';return true};
+ economyBusy=true;jjClosetResetBusy=true;jjShopControls();renderEconomy();
+ try{
+  for(const slot of slots){
+   if(!active())return;
+   const d=await economyApi('equip',{slot,item:null});
+   if(!active()||sessionEnded(d))return;
+   if(!d.ok)throw Error(economyError(d));
+   latest=d;
+  }
+  if(Object.values(latest?.equipped||{}).some(value=>value!=null))throw Error('일부 아이템의 착용 해제가 완료되지 않았어요.');
+ }catch(e){
+  error=e.message||'서버 연결 실패';
+  if(!active())return;
+  try{const fresh=await economyApi('catalog');if(!active()||sessionEnded(fresh))return;if(fresh.ok)latest=fresh;else uncertain=true}catch{uncertain=true}
+ }finally{
+  economyBusy=false;jjClosetResetBusy=false;
+  if(active()){
+   jjPreview=null;
+   if(latest)applyEconomy(latest);else renderEconomy();
+   if(jjPage==='closet')jjShopControls();
+   if(recordsOpen)loadRecords();
+   $('profile-msg').textContent=error?'착용 해제 확인 필요: '+error:'기본 참새로 돌아왔어요!';
+   if(error)alert('일부 착용 해제를 완료하지 못했어요. '+error+(uncertain?' 서버 상태를 다시 확인하려면 새로고침해 주세요.':' 현재 저장된 착용 상태를 표시했어요.'));
+  }
+ }
+}
+function jjShopControls(){const shop=$('jj-shop-tabs'),cats=$('jj-categories');shop.replaceChildren();cats.replaceChildren();if(jjPage==='shop'){jjTab(shop,'상시 판매',jjShopTab==='normal',()=>{jjShopTab='normal';jjCategory='all';jjPreview=null;jjShopControls();renderEconomy()});jjTab(shop,'비밀 한정판',jjShopTab==='limited',()=>{jjShopTab='limited';jjPreview=null;jjShopControls();renderEconomy();refreshDrops()});jjTab(shop,'🏅 특별 아이템',jjShopTab==='special',()=>{jjShopTab='special';jjCategory='all';jjPreview=null;jjShopControls();renderEconomy();refreshEconomy()});}if(jjPage==='closet')shop.append(roomButton(jjClosetResetBusy?'기본 참새로 돌아가는 중…':'기본 참새로 돌아가기',jjResetCloset,'outline',jjClosetResetBusy));for(const [key,label] of [['all','전체'],...Object.entries(slotNames)])jjTab(cats,label,jjCategory===key,()=>{jjCategory=key;jjShopControls();renderEconomy()});cats.classList.toggle('hidden',jjPage==='shop'&&jjShopTab!=='normal');$('jj-shop-drop').classList.toggle('hidden',jjPage!=='shop'||jjShopTab!=='limited');}
 function jjRecords(where){jjMove('records-panel',where);recordsOpen=true;loadRecords();}
 const jjHonorCats={overall:['👑','종합 랭킹','점','5경기 이상 · 완주 + 우승×3 + 보정 승률 점수'],wins:['🏅','승리왕','회','최종 대전 우승 횟수'],score:['⭐','화료왕','점','한 국 최고 화료 점수 (선 보너스 포함)'],play:['🪺','꾸준함의 왕','회','정상 대전 완주 횟수'],missions:['📚','도감왕','개','기간 내 신규 도감 달성 개수'],collection:['👗','수집왕','종','기간 내 획득한 정식 상품 보유 종류 수']};
 let jjHonorPeriod='monthly',jjHonorCategory='overall',jjHonorData=null,jjHonorEpoch=-1,jjHonorRequest=0,jjHonorBusy=false,jjHonorPending='',jjHonorVersion=0;
