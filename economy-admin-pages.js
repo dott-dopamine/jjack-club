@@ -64,3 +64,40 @@ at('close').onclick=()=>jjOwnerNavigate('admin');at('reload').onclick=load;at('f
 const b=node('button',undefined,'jj-owner-tool');b.type='button';b.dataset.jjPage='economy';b.dataset.ownerOnly='true';b.hidden=true;b.setAttribute('aria-label','씨앗 경제 관리');b.append(node('span','🌾 씨앗 경제 관리','jj-owner-full'),node('span','🌾 씨앗 경제','jj-owner-short'));b.onclick=()=>jjOwnerNavigate('economy');jjNav.append(b);jjOwnerEconomy={open,close,isBusy:()=>busy};
 new MutationObserver(()=>{if(!owner()&&!dlg.classList.contains('hidden'))close()}).observe($('dashboard'),{attributes:true,attributeFilter:['class']});jjUpdateNav();
 })();
+
+/* Owner-only Honor Tree read-only administration. No activation or rule writes. */
+(()=>{
+ const dashboard=$('dashboard'), panel=document.createElement('details');
+ panel.id='jj-honor-admin';panel.className='notice';
+ panel.innerHTML='<summary>🌳 명예의 나무 관리</summary><div class="jj-ha-tools"><span data-ha="status" role="status" aria-live="polite">펼치면 최신 서버 정보를 확인해요.</span><button type="button" class="outline" data-ha="reload">새로고침</button></div><p class="small">조회 전용 · 디자인 승인 및 최종 검수 전에는 자동 지급을 시작하지 않습니다.</p><div data-ha="body"></div>';
+ dashboard.insertBefore(panel,$('dash-msg'));
+ const style=document.createElement('style');
+ style.textContent='#jj-honor-admin{margin:12px 0;min-width:0;max-width:100%;overflow-wrap:anywhere}#jj-honor-admin summary{cursor:pointer;font-weight:700;padding:8px 0}#jj-honor-admin .jj-ha-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}#jj-honor-admin button{min-height:44px}#jj-honor-admin .jj-ha-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}#jj-honor-admin .jj-ha-block{min-width:0;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:10px;margin:8px 0}#jj-honor-admin .jj-ha-block h3{font-size:15px;margin:0 0 6px}#jj-honor-admin .jj-ha-line{padding:5px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.45;overflow-wrap:anywhere}#jj-honor-admin .jj-ha-scroll{max-height:320px;overflow:auto;overscroll-behavior:contain}#jj-honor-admin .jj-ha-filter{width:100%;max-width:240px;font-size:16px;margin:6px 0;min-height:44px}@media(max-width:600px){#jj-honor-admin .jj-ha-grid{grid-template-columns:minmax(0,1fr)}#jj-honor-admin .jj-ha-block{padding:8px}}';
+ document.head.append(style);
+ const at=k=>panel.querySelector('[data-ha="'+k+'"]'),root=at('body');
+ const labels={overall:'종합왕',wins:'승리왕',score:'화료왕',play:'꾸준함',missions:'도감왕',collection:'수집왕'}, periods={monthly:'월간',all:'역대'}, actions={grant:'지급',keep:'유지',revoke:'회수'};
+ const el=(tag,t,cls)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n;};
+ const date=v=>v?new Date(v).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}):'—';
+ const owner=()=>!!token&&!dashboard.classList.contains('hidden');
+ let generation=0,controller=null;
+ function clear(){generation++;controller?.abort();controller=null;root.replaceChildren();at('status').textContent='펼치면 최신 서버 정보를 확인해요.';at('reload').disabled=false;panel.open=false;}
+ function block(parent,title,rows,empty){const box=el('section',undefined,'jj-ha-block');box.append(el('h3',title));const list=el('div',undefined,'jj-ha-scroll');for(const row of rows)list.append(el('div',row,'jj-ha-line'));if(!rows.length)list.append(el('p',empty,'small'));box.append(list);parent.append(box);return box;}
+ function render(d){
+  root.replaceChildren();
+  const winners=Array.isArray(d.winners)?d.winners:[],rules=Array.isArray(d.rules)?d.rules:[],holders=Array.isArray(d.holders)?d.holders:[],preview=Array.isArray(d.preview)?d.preview:[],history=Array.isArray(d.history)?d.history:[],archives=Array.isArray(d.archives)?d.archives:[];
+  const summary=el('p',(d.enabled?'자동 지급 사용 중':'자동 지급 잠금 상태')+' · 연결 상품 '+rules.length+'건 · 착용권 '+holders.length+'건','small');root.append(summary);
+  const grid=el('div',undefined,'jj-ha-grid');
+  for(const p of ['monthly','all']){const rows=Object.keys(labels).map(k=>{const group=winners.filter(w=>w.period===p&&w.category===k);return labels[k]+' · '+(group.length?group.map(w=>w.nickname+' ('+w.score+'점)').join(', '):'수상자 없음');});block(grid,periods[p]+' 실시간 1위',rows,'수상자 없음');}root.append(grid);
+  block(root,'명예 상품 연결 상태',rules.map(r=>periods[r.period]+' · '+labels[r.category]+' · '+r.name+' · '+(r.enabled?'연결 활성':'연결 비활성')+' · '+(r.design_ready?'공개 디자인 확인':'디자인 확인 필요')),'아직 연결된 명예 상품이 없어요.');
+  block(root,'현재 착용권 보유자',holders.map(h=>h.nickname+' · '+h.name+' · '+(h.equipped?'착용 중':'미착용')+' · '+date(h.granted_at)),'현재 지급된 명예 아이템이 없어요.');
+  block(root,'다음 지급·회수 예정',preview.map(x=>actions[x.transition]+' · '+x.nickname+' · '+x.name),'현재 예정된 변경이 없어요.');
+  const log=el('section',undefined,'jj-ha-block');log.append(el('h3','최근 지급·회수 이력 (최대 100건)'));const filter=el('select',undefined,'jj-ha-filter');filter.setAttribute('aria-label','명예 지급 회수 이력 필터');for(const [v,t] of [['all','전체 이력'],['grant','지급'],['revoke','회수']]){const opt=el('option',t);opt.value=v;filter.append(opt);}const list=el('div',undefined,'jj-ha-scroll');function logs(){list.replaceChildren();for(const h of history.filter(x=>filter.value==='all'||x.action===filter.value))list.append(el('div',date(h.created_at)+' · '+actions[h.action]+' · '+h.nickname+' · '+h.name+(h.unequipped?' · 착용 해제':'')+(h.permanent_owned?' · 영구 소장 유지':''),'jj-ha-line'));if(!list.childElementCount)list.append(el('p','해당 이력이 없어요.','small'));}filter.onchange=logs;log.append(filter,list);root.append(log);logs();
+  block(root,'확정 월별 명예 기록 (최근 12개월)',archives.flatMap(a=>[a.month_start.slice(0,7)+' · 확정 '+date(a.closed_at),...Object.keys(labels).map(k=>labels[k]+' · '+(a.winners.filter(w=>w.category===k).map(w=>w.nickname+' ('+w.score+'점)').join(', ')||'수상자 없음'))]),'아직 확정된 월별 기록이 없어요.');
+ }
+ async function load(){if(!owner()||!panel.open)return;const g=++generation;controller?.abort();controller=new AbortController();const c=controller;at('reload').disabled=true;root.replaceChildren();at('status').textContent='서버 불러오는 중…';const timer=setTimeout(()=>c.abort(),15000);
+ try{const auth=await ensureOwnerToken();if(g!==generation||!owner()||!panel.open)return;const res=await fetch(BASE+'/functions/v1/jjack-honor-admin',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+auth,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:c.signal});const d=await res.json();if(g!==generation||!owner()||!panel.open)return;if(!res.ok||!d.ok)throw new Error(res.status===401||res.status===403?'대표 관리자 권한을 확인해 주세요.':'서버 정보를 불러오지 못했어요.');render(d);at('status').textContent='최신 서버 정보 · '+date(new Date());}catch(e){if(g===generation&&owner()&&panel.open)at('status').textContent=e.name==='AbortError'?'연결 시간이 초과됐어요. 다시 시도해 주세요.':e.message||'불러오기 실패';}finally{clearTimeout(timer);if(g===generation){controller=null;at('reload').disabled=false;}}}
+ panel.addEventListener('toggle',()=>{if(panel.open)load();else{generation++;controller?.abort();controller=null;root.replaceChildren();at('reload').disabled=false;}});
+ at('reload').onclick=load;
+ new MutationObserver(()=>{if(!owner()||document.body.dataset.jjOwnerPage!=='admin')clear();}).observe(document.body,{attributes:true,attributeFilter:['data-jj-owner-page']});
+ new MutationObserver(()=>{if(!owner())clear();}).observe(dashboard,{attributes:true,attributeFilter:['class']});
+})();
