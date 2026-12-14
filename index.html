@@ -1032,12 +1032,15 @@ body.jj-online #engine-dialog.jj-real #engine-hand{min-height:clamp(48px,8.1dvh,
  body.jj-online #engine-dialog.jj-real #jj-pc-match-meta :is(#engine-info,#engine-views){white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 }
 @media(max-width:850px),(orientation:landscape) and (max-height:600px){
- body.jj-online #engine-dialog.jj-real .jj-match-center>#engine-status{box-sizing:border-box;height:2.4em;min-height:2.4em;max-height:2.4em;overflow:auto}
+ body.jj-online #engine-dialog.jj-real .jj-match-center>#engine-status{box-sizing:border-box;height:30px;min-height:30px;max-height:30px;overflow:auto}
  body.jj-online #engine-dialog.jj-real .engine-controls:has(>#engine-draw){min-height:44px;align-items:center}
  body.jj-online #engine-dialog.jj-real .engine-controls #jj-round-details-button{min-height:44px;padding:4px 6px;font-size:12px}
  body.jj-online #engine-dialog.jj-real #engine-hand{min-height:48px}
 }
+body.jj-online #engine-dialog.jj-real[data-round-break="true"] #engine-hint:not(.jj-match-center>#engine-hint){display:none!important}
 body.jj-online #engine-dialog.jj-real[data-landscape="true"][data-round-break="true"] #engine-hint{display:none!important}
+@media(max-width:850px){body.jj-online #engine-dialog.jj-real[data-round-break="true"] #engine-hint{display:none!important}}
+@media(min-width:851px) and (pointer:coarse){body.jj-online #engine-dialog.jj-real .engine-controls:has(>#engine-draw){min-height:44px}}
 #jj-round-details{width:min(520px,calc(100vw - 24px));max-height:85dvh;box-sizing:border-box;padding:12px;border:1px solid #d4dcbf;border-radius:14px;background:#fffdf7;color:#514638;overflow:hidden}
 #jj-round-details::backdrop{background:#34372766}
 #jj-round-details .jj-round-details-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
@@ -1977,7 +1980,7 @@ const jjRoundLayoutRender=renderLiveMatch;renderLiveMatch=function(){
  jjRoundLayoutRender();const g=liveMatch;if(!g||!engineDialog.open){jjClearRoundLayout();return}
  const between=g.series?.intermission===true;
  if(!between){jjClearRoundLayout();return}
- engineDialog.dataset.roundBreak='true';jjRoundDetailsButton.classList.remove('hidden');
+ engineDialog.dataset.roundBreak='true';jjRoundDetailsButton.classList.remove('hidden');$('engine-close').textContent='광장으로 (3분 내 복귀)';
  const pass=$('engine-pass'),s=g.series;pass.textContent=s.self_ready?'준비 완료':'다음 국 준비';pass.title=s.ready+'/'+g.players.length+'명 준비 · '+(s.self_ready?'다른 참새 기다리는 중':'다음 국 준비');jjRoundDetailsButton.title=pass.title;
  jjRoundDetailsButton.textContent='결과 보기 ('+s.ready+'/'+g.players.length+')';
  if(jjRoundDetails.open)jjUpdateRoundDetails(g);
