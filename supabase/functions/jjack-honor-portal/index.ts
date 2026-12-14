@@ -10,9 +10,10 @@ const reader=req.body?.getReader();if(!reader)return send({ok:false,code:"invali
 const decoder=new TextDecoder();let raw="",size=0;
 while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2048){await reader.cancel();return send({ok:false,code:"invalid"},413)}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();
 let x;try{x=JSON.parse(raw)}catch{return send({ok:false,code:"invalid"},400)}
-if(!x||!["monthly","all"].includes(x.period))return send({ok:false,code:"invalid"},400);
+if(!x||!["monthly","all","history"].includes(x.period))return send({ok:false,code:"invalid"},400);
 if(typeof x.token!=="string"||!(/^[0-9a-f]{64}$/).test(x.token))return send({ok:false,code:"session_invalid"},401);
-const r=await fetch(url+"/rest/v1/rpc/jjack_honor_portal",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({p_token:x.token,p_period:x.period})});
+const history=x.period==="history";
+const r=await fetch(url+"/rest/v1/rpc/"+(history?"jjack_honor_history":"jjack_honor_portal"),{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify(history?{p_token:x.token}:{p_token:x.token,p_period:x.period})});
 if(!r.ok)return send({ok:false,code:"unavailable"},503);
 const d=await r.json();return send(d,d.code==="closed"?503:d.code==="session_invalid"?401:200);
 }catch{return send({ok:false,code:"unavailable"},503)}
