@@ -1219,7 +1219,7 @@ body.jj-member-shell:not(.jj-online):not(.jj-practice) #member-home .jj-wallet{f
 }
 </style>
 <style id="jj-shop-closet-compact-layout">
-/* Shared member shop/closet only. Mobile retains the preview above the catalogue. */
+/* Shared member shop/closet only. Compact spacing, not compact portraits. */
 #member-home #jj-shop .jj-shop-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start;min-width:0}
 #member-home #jj-shop .jj-shop-catalog{min-width:0}
 #member-home #jj-shop #jj-shop-tabs{margin:0;padding:0 0 10px;border-bottom:1px solid #d9cbb3;min-width:0}
@@ -1229,19 +1229,25 @@ body.jj-member-shell:not(.jj-online):not(.jj-practice) #member-home .jj-wallet{f
 #member-home #jj-shop #jj-categories button.on{background:#dce7c4;border-color:#bdcda2;color:#526740}
 #member-home #jj-shop .jj-tabs{gap:6px}
 #member-home #jj-shop .jj-tabs button{padding:8px 12px;min-height:40px;font-size:13px;line-height:1.35}
-#member-home #jj-shop #economy-items{margin:0;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#member-home #jj-shop #economy-items{margin:0;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
 #member-home #jj-shop #economy-items>p{grid-column:1/-1}
-#member-home #jj-shop #economy-items .economy-item{min-width:0;padding:10px;gap:6px;border-radius:15px;overflow-wrap:anywhere}
-#member-home #jj-shop #economy-items .economy-item>div:first-child{min-width:0;width:100%;height:auto;padding:5px;border-radius:12px}
-#member-home #jj-shop #economy-items .economy-item>div:first-child .jj-portrait-card{width:min(110px,100%);max-width:100%}
+#member-home #jj-shop #economy-items .economy-item{min-width:0;padding:6px;gap:4px;border-radius:15px;overflow-wrap:anywhere}
+#member-home #jj-shop #economy-items .economy-item>div:first-child{min-width:0;width:100%;height:auto;min-height:0;padding:0;border:0;background:none;border-radius:10px;box-sizing:border-box}
+#member-home #jj-shop #economy-items .economy-item>div:first-child .jj-portrait-card{width:100%;max-width:100%;border-radius:10px}
 #member-home #jj-shop #economy-items .economy-item>b{font-size:13px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
-#member-home #jj-shop #economy-items .economy-item>.price{font-size:13px;color:#765b32;margin-top:auto}
+#member-home #jj-shop #economy-items .economy-item>.price{font-size:13px;color:#765b32;margin-top:0}
 #member-home #jj-shop #economy-items .jj-rarity{max-width:100%;font-size:11px;white-space:normal;overflow-wrap:anywhere}
-#member-home #jj-shop #economy-items .jj-item-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:5px;margin-top:3px}
+#member-home #jj-shop #economy-items .jj-item-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:4px;margin-top:auto}
 #member-home #jj-shop #economy-items .jj-item-actions button{width:100%;min-width:0;min-height:40px;margin:0;padding:6px 4px;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;word-break:keep-all}
 #member-home #jj-shop #economy-items .economy-item:has(.jj-item-actions button.on){border-color:#8ea66c;box-shadow:0 0 0 1px #8ea66c55;background:#f8faef}
-#member-home #jj-shop #jj-shophead{min-width:0;min-height:0;background:linear-gradient(130deg,#fffaf0,#f2e7d3);border:1px solid #e6d8bf;box-shadow:0 4px 14px #6e58350b;border-radius:18px;padding:16px}
+#member-home #jj-shop #jj-shophead{min-width:0;min-height:0;background:linear-gradient(130deg,#fffaf0,#f2e7d3);border:1px solid #e6d8bf;box-shadow:0 4px 14px #6e58350b;border-radius:18px;padding:12px}
 #member-home #jj-shop #jj-shophead .jj-shop-preview-info{min-width:0;overflow-wrap:anywhere}
+#member-home #jj-shop #jj-shop-avatar .jj-portrait-card{width:min(100%,250px);max-width:100%}
+#member-home #jj-shop #jj-shop-drop #drop-live{gap:8px}
+#member-home #jj-shop #jj-shop-drop #drop-live>.drop-feature{padding:6px;gap:4px;border-radius:15px}
+#member-home #jj-shop #jj-shop-drop .drop-feature>.drop-art{padding:0;border:0;background:none;border-radius:10px}
+#member-home #jj-shop #jj-shop-drop .drop-art>.jj-portrait-card{width:100%;max-width:100%;border-radius:10px}
+#member-home #jj-shop #jj-shop-drop .drop-feature>.drop-detail{gap:4px}
 #member-home #jj-shop #jj-shop-title{font-size:20px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
 #member-home #jj-shop #jj-shop-copy{font-size:13px;line-height:1.55}
 #member-home #jj-shop #jj-preview-actions{gap:6px}
@@ -1256,38 +1262,29 @@ body.jj-member-shell:not(.jj-online):not(.jj-practice) #member-home .jj-wallet{f
  #member-home #jj-shop .jj-shop-layout{grid-template-columns:minmax(0,1fr) clamp(320px,30vw,440px);column-gap:20px;row-gap:14px}
  #member-home #jj-shop #jj-shop-tabs{grid-column:1/-1;grid-row:1}
  #member-home #jj-shop .jj-shop-catalog{grid-column:1;grid-row:2}
- #member-home #jj-shop #jj-shophead{grid-column:2;grid-row:2;position:sticky;top:78px;align-self:start;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:14px;padding:18px}
- #member-home #jj-shop #jj-shop-avatar{order:-1;width:100%;min-width:0;min-height:0;aspect-ratio:4/5;max-height:min(500px,60dvh);display:flex;justify-content:center;align-items:center}
- #member-home #jj-shop #jj-shop-avatar .jj-portrait-card{width:min(100%,400px,48dvh);max-width:100%;aspect-ratio:4/5}
+ #member-home #jj-shop #jj-shophead{grid-column:2;grid-row:2;position:sticky;top:78px;align-self:start;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px;padding:12px}
+ #member-home #jj-shop #jj-shop-avatar{order:-1;width:100%;min-width:0;min-height:0;aspect-ratio:auto;max-height:none;display:flex;justify-content:center;align-items:center}
+ #member-home #jj-shop #jj-shop-avatar .jj-portrait-card{width:min(100%,420px,max(120px,calc(80dvh - 190px)));max-width:100%;aspect-ratio:4/5}
  #member-home #jj-shop #jj-shophead .jj-shop-preview-info{text-align:center}
  #member-home #jj-shop #jj-preview-actions{justify-content:center}
- #member-home #jj-shop #economy-items,#member-home #jj-shop #jj-shop-drop #drop-live{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
- #member-home #jj-shop #economy-items .economy-item{padding:8px;gap:5px}
- #member-home #jj-shop #economy-items .economy-item>div:first-child{padding:4px;box-sizing:border-box}
- #member-home #jj-shop #economy-items .economy-item>div:first-child .jj-portrait-card{width:min(94px,100%)}
+ #member-home #jj-shop #economy-items,#member-home #jj-shop #jj-shop-drop #drop-live{grid-template-columns:repeat(auto-fill,minmax(min(100%,156px),1fr));gap:8px}
  #member-home #jj-shop #economy-items .economy-item>div:first-child svg{max-width:100%;height:auto}
  #member-home #jj-shop #economy-items .jj-item-actions button{min-height:36px}
- #member-home #jj-shop #jj-shop-drop #drop-live>.drop-feature{padding:9px;gap:6px;border-radius:15px}
- #member-home #jj-shop #jj-shop-drop .drop-art>.jj-portrait-card{width:min(94px,100%)}
-}
-@media(min-width:1200px){
- #member-home #jj-shop #economy-items,#member-home #jj-shop #jj-shop-drop #drop-live{grid-template-columns:repeat(5,minmax(0,1fr))}
 }
 @media(max-width:600px){
  #member-home #jj-shop .jj-shop-layout{gap:12px}
  #member-home #jj-shop #jj-shophead{padding:12px;gap:10px}
  #member-home #jj-shop #jj-shop-title{font-size:17px}
  #member-home #jj-shop #jj-shop-copy{font-size:12px}
- #member-home #jj-shop #jj-shop-avatar{width:min(38%,112px);aspect-ratio:4/5}
+ #member-home #jj-shop #jj-shop-avatar{width:min(44%,180px);aspect-ratio:4/5}
  #member-home #jj-shop #jj-shop-avatar .jj-portrait-card{width:100%}
  #member-home #jj-shop #economy-items{gap:8px}
- #member-home #jj-shop #economy-items .economy-item{padding:8px;gap:5px}
- #member-home #jj-shop #economy-items .economy-item>div:first-child .jj-portrait-card{width:min(100px,100%)}
+ #member-home #jj-shop #economy-items .economy-item{padding:5px;gap:4px}
  #member-home #jj-shop .jj-tabs button,#member-home #jj-shop #jj-preview-actions button,#member-home #jj-shop #economy-items .jj-item-actions button{min-height:44px}
  #member-home #jj-shop #economy-items .jj-item-actions button{font-size:11px;padding-inline:3px}
 }
 @media(max-width:360px){
- #member-home #jj-shop #economy-items .economy-item{padding:7px}
+ #member-home #jj-shop #economy-items .economy-item{padding:4px}
  #member-home #jj-shop #economy-items .jj-item-actions{gap:4px}
 }
 </style>
