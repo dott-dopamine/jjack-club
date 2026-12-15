@@ -34,6 +34,38 @@ if(x.action==="member"){
 }
 const r=await fetch(url+"/rest/v1/rpc/"+rpc,{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify(body)});
 if(!r.ok){const e=await r.json().catch(()=>({}));return send({ok:false,code:e.code==="42501"?"forbidden":"unavailable"},e.code==="42501"?403:503)}
-const d=await r.json();return send(d,d.code==="closed"?503:d.code==="session_invalid"?401:200);
+const d=await r.json();
+// Opt-in only: existing member and administrator clients keep their exact legacy JSON format.
+if(d.ok&&x.storage===true&&["member","get","history_get"].includes(x.action)){
+ try{
+  const keys=x.action==="member"?["art"]:["draft","published"],manifest:Record<string,unknown>={},signs=new Map<string,Promise<string>>();
+  const sign=async(path:string)=>{
+   const res=await fetch(url+"/storage/v1/object/sign/jjack-art-private/"+path,{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({expiresIn:90}),signal:AbortSignal.timeout(3000)});
+   if(!res.ok)throw Error("sign_unavailable");
+   const data=await res.json(),value=data.signedURL||data.signedUrl;
+   if(typeof value!=="string")throw Error("sign_invalid");
+   const full=new URL(value.startsWith("/object/sign/")?"/storage/v1"+value:value,url);
+   if(full.origin!==new URL(url).origin||full.pathname!=="/storage/v1/object/sign/jjack-art-private/"+path||!full.searchParams.get("token"))throw Error("sign_invalid");
+   return full.pathname+full.search;
+  };
+  for(const k of keys){
+   if(d[k]==null){manifest[k]=d[k];continue}
+   const a={...d[k]};
+   await Promise.all(["front","back"].map(async part=>{
+    if(!a[part])return;
+    const layer={...a[part]},m=typeof layer.image==="string"?layer.image.match(/^data:image\/(png|webp);base64,([A-Za-z0-9+/]+={0,2})$/):null;
+    if(!m)throw Error("legacy_image");
+    const bin=Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0));
+    const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bin))).map(n=>n.toString(16).padStart(2,"0")).join("");
+    const path=digest+"."+m[1];if(!signs.has(path))signs.set(path,sign(path));
+    const signed=await signs.get(path);delete layer.image;layer.storage={path,signed,bytes:bin.length};a[part]=layer;
+   }));
+   manifest[k]=a;
+  }
+  // Only replace legacy fields if the complete manifest was signed successfully.
+  for(const k of keys)delete d[k];d.storage_v1=manifest;
+ }catch{/* New parts may not yet have been mirrored; retain the original data URIs. */}
+}
+return send(d,d.code==="closed"?503:d.code==="session_invalid"?401:200);
 }catch{return send({ok:false,code:"unavailable"},503)}
 });
