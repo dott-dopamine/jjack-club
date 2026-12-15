@@ -4,7 +4,8 @@
 -- honor rules, published art, existing inventory, or seed balances.
 -- Existing grant_special_achievements must be verified to require target > 0
 -- AND progress >= target before applying. NULL targets fail closed.
--- DOT.T membership source and completed-yaku-catalog metric are still unverified.
+-- DOT.T source confirmed in docs/admin-homonym-registration.sql; verify live schema.
+-- completed-yaku-catalog metric is still unverified.
 -- Collection uses the existing purchased-product mission definition (non-special,
 -- positive price, distinct item IDs); verify this is the intended 50-item scope.
 BEGIN;
@@ -14,7 +15,15 @@ LANGUAGE sql STABLE SET search_path TO '' AS $function$
  SELECT 'newbie_sparrow_badge'::text,'온라인 대전 10회 정상 완료'::text,10,
         least(10::bigint,jjack_private.special_online_count(p_account))
  UNION ALL
- SELECT 'elder_sparrow_staff','도파민 가입 1주년',NULL::integer,NULL::bigint
+ SELECT 'elder_sparrow_staff','도파민 가입 1주년',1,
+        CASE WHEN EXISTS (
+          SELECT 1 FROM jjack_private.accounts a
+          JOIN public.attendance_members m ON m.id=a.dott_member_id
+          WHERE a.id=p_account AND NOT a.is_test
+            AND m.member_status='active' AND m.joined_at IS NOT NULL
+            AND (m.joined_at::date + interval '1 year')::date
+                <= (now() AT TIME ZONE 'Asia/Seoul')::date
+        ) THEN 1::bigint ELSE 0::bigint END
  UNION ALL
  SELECT 'sparrow_doctor_cap','족보 도감 완성',NULL::integer,NULL::bigint
  UNION ALL
@@ -30,13 +39,42 @@ LANGUAGE sql STABLE SET search_path TO '' AS $function$
 $function$;
 REVOKE ALL ON FUNCTION jjack_private.special_achievement_status(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION jjack_private.special_achievement_status(uuid) TO service_role;
+-- Daily anniversary catch-up, including members who have not logged in today.
+-- Only grant the staff; preserve other reward and honor rules.
+CREATE OR REPLACE FUNCTION jjack_private.grant_dott_anniversary_daily()
+RETURNS void LANGUAGE sql SET search_path TO '' AS $function$
+ INSERT INTO jjack_private.inventory(account_id,item_id)
+ SELECT a.id,c.item_id
+ FROM jjack_private.accounts a
+ JOIN public.attendance_members m ON m.id=a.dott_member_id
+ JOIN jjack_private.catalog c ON c.item_id='elder_sparrow_staff' AND c.rarity='특별'
+ JOIN jjack_private.item_art art ON art.item_id=c.item_id AND art.published IS NOT NULL
+ WHERE NOT a.is_test AND m.member_status='active' AND m.joined_at IS NOT NULL
+   AND (m.joined_at::date + interval '1 year')::date <= (now() AT TIME ZONE 'Asia/Seoul')::date
+   AND jjack_private.account_eligible(a.id) AND NOT jjack_private.cpu_is_agent(a.id)
+   AND NOT EXISTS (SELECT 1 FROM jjack_private.honor_item_rules h WHERE h.item_id=c.item_id)
+   AND NOT EXISTS (SELECT 1 FROM jjack_private.inventory i WHERE i.account_id=a.id AND i.item_id=c.item_id)
+ ON CONFLICT DO NOTHING;
+$function$;
+REVOKE ALL ON FUNCTION jjack_private.grant_dott_anniversary_daily() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION jjack_private.grant_dott_anniversary_daily() TO service_role;
 COMMIT;
+-- AFTER live-schema and rollback tests, run the daily function once to catch up.
+-- SELECT jjack_private.grant_dott_anniversary_daily();
+-- Verify pg_cron is enabled and cron.timezone is UTC/GMT before creating this job.
+-- The date predicate itself always uses Asia/Seoul.
+-- SELECT cron.schedule('jjack-dott-anniversary-daily','0 15 * * *',
+--   'SELECT jjack_private.grant_dott_anniversary_daily()');
+-- Inspect cron.job and job_run_details after deployment. If scheduler timezone
+-- differs, choose its equivalent of midnight KST; do not alter global timezone.
 -- Before production execution: inspect current function ACL/body, callers, and
 -- special_online_count (normal online completion, excluding practice/cancel).
 -- Run rollback-only boundary tests for 9/10, 49/50, 299/300, duplicate prevention,
 -- and ensure unresolved rules cannot grant. Check sufficient collectible catalog
 -- supply and agree on counting policy before opening wings.
 -- Audit previously granted copies separately; never delete or revoke automatically.
--- Implement verified DOT.T anniversary and yaku catalog completion before enabling
--- those two awards; never substitute other gameplay milestones.
+-- Verify the anniversary source against live data, including before/on/after anniversary,
+-- leap day (calendar-year interval yields Feb 28), missing dates, same-name members,
+-- test accounts, and duplicate prevention. Implement verified yaku catalog completion
+-- before enabling that award; never substitute other gameplay milestones.
 -- No automatic backfill in this draft.
