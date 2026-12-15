@@ -1,0 +1,70 @@
+// Private V3 read adapter. Call only after the existing authorized RPC succeeds.
+// Never accept an image path or reference envelope directly from request input.
+function artReferenceReader(base:string,service:string){
+ const headers={apikey:service,Authorization:"Bearer "+service};
+ const downloads=new Map<string,Promise<{image:string,bytes:number}>>();
+ async function rpc(name:string,body:Record<string,unknown>){
+  const r=await fetch(base+"/rest/v1/rpc/"+name,{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
+  if(!r.ok)throw Error("codec_unavailable");
+  return await r.json();
+ }
+ async function download(path:string,expected:number){
+  if(!/^[a-f0-9]{64}\.(png|webp)$/.test(path)||!Number.isInteger(expected)||expected<1||expected>210000)throw Error("invalid_reference");
+  if(!downloads.has(path))downloads.set(path,(async()=>{
+   const r=await fetch(base+"/storage/v1/object/authenticated/jjack-art-private/"+path,{headers,signal:AbortSignal.timeout(8000)});
+   if(!r.ok||!r.body)throw Error("storage_unavailable");
+   const reader=r.body.getReader(),out=new Uint8Array(expected);let size=0;
+   while(true){const {done,value}=await reader.read();if(done)break;
+    if(size+value.length>expected){await reader.cancel();throw Error("size_mismatch")}
+    out.set(value,size);size+=value.length;
+   }
+   if(size!==expected)throw Error("size_mismatch");
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",out))).map(n=>n.toString(16).padStart(2,"0")).join("");
+   if(hash!==path.slice(0,64))throw Error("hash_mismatch");
+   const ext=path.endsWith(".png")?"png":"webp";
+   if(ext==="png"?!(out[0]===137&&out[1]===80&&out[2]===78&&out[3]===71&&out[4]===13&&out[5]===10&&out[6]===26&&out[7]===10):!(String.fromCharCode(...out.slice(0,4))==="RIFF"&&String.fromCharCode(...out.slice(8,12))==="WEBP"))throw Error("signature_mismatch");
+   let raw="";for(let i=0;i<out.length;i+=8192)raw+=String.fromCharCode(...out.subarray(i,i+8192));
+   return {image:"data:image/"+ext+";base64,"+btoa(raw),bytes:size};
+  })());
+  const result=await downloads.get(path)!;if(result.bytes!==expected)throw Error("size_mismatch");return result.image;
+ }
+ const isRef=(a:any)=>a!==null&&typeof a==="object"&&a.version===3;
+ async function hydrate(ref:any){
+  if(!isRef(ref)||!ref.files||typeof ref.files!=="object"||Array.isArray(ref.files))throw Error("invalid_reference");
+  const entries=Object.entries(ref.files);if(entries.length>2)throw Error("invalid_reference");
+  const images=Object.fromEntries(await Promise.all(entries.map(async([path,n])=>[path,await download(path,n as number)])));
+  const restored=await rpc("jjack_art_reference_v3_unpack",{p_ref:ref,p_images:images});
+  if(!restored||typeof restored!=="object"||Array.isArray(restored))throw Error("invalid_restore");
+  return restored;
+ }
+ async function verifyLegacy(art:any){
+  const ref=await rpc("jjack_art_reference_v3_pack",{p_art:art});
+  return await hydrate(ref);
+ }
+ return {isRef,hydrate,verifyLegacy};
+}
+
+const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"apikey, authorization, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
+Deno.serve(async(req:Request)=>{
+ const send=(d:unknown,status=200)=>new Response(JSON.stringify(d),{status,headers});
+ if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
+ if(req.method!=="POST")return send({ok:false,code:"invalid"},405);
+ try{
+  const base=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!base||!service)return send({ok:false,code:"unavailable"},503);
+  const rd=req.body?.getReader();if(!rd)return send({ok:false,code:"invalid"},400);
+  let size=0,raw="";const decoder=new TextDecoder();
+  while(true){const {done,value}=await rd.read();if(done)break;size+=value.byteLength;if(size>4096){await rd.cancel();return send({ok:false,code:"too_large"},413)}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode();
+  let x;try{x=JSON.parse(raw)}catch{return send({ok:false,code:"invalid"},400)}
+  if(typeof x?.token!=="string"||!/^[0-9a-f]{64}$/.test(x.token))return send({ok:false,code:"session_invalid"},401);
+  if(!Array.isArray(x.items)||x.items.length<1||x.items.length>8||x.items.some((i:unknown)=>typeof i!=="string"||!/^[A-Za-z0-9_-]{1,64}$/.test(i)))return send({ok:false,code:"invalid"},400);
+  const items=[...new Set<string>(x.items)];
+  const r=await fetch(base+"/rest/v1/rpc/jjack_art_member_batch",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({p_token:x.token,p_items:items}),signal:AbortSignal.timeout(10000)});
+  if(!r.ok)return send({ok:false,code:"unavailable"},503);
+  const d=await r.json();if(!d.ok)return send(d,d.code==="session_invalid"?401:d.code==="closed"?503:400);
+  const reader=artReferenceReader(base,service),art=Object.create(null),failed=[];
+  for(let i=0;i<items.length;i+=4)await Promise.all(items.slice(i,i+4).map(async id=>{
+   try{if(!Object.hasOwn(d.art,id))throw Error("missing");const a=d.art[id];art[id]=reader.isRef(a)?await reader.hydrate(a):a;}catch{failed.push(id)}
+  }));
+  return send({ok:true,art,failed});
+ }catch{return send({ok:false,code:"unavailable"},503)}
+});
