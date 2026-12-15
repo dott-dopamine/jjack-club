@@ -41,7 +41,7 @@ function artReferenceReader(base:string,service:string){
   const ref=await rpc("jjack_art_reference_v3_pack",{p_art:art});
   return await hydrate(ref);
  }
- return {isRef,hydrate,verifyLegacy};
+ return {isRef,hydrate,verifyLegacy,download};
 }
 
 Deno.serve(async(req:Request)=>{
@@ -77,6 +77,38 @@ if(x.action==="member"){
   }
  }
  rpc="jjack_art_admin";body={p_actor:user.id,p_action:x.action,p_item:x.item??null,p_payload:["save","create","sale"].includes(x.action)?x.payload:null,p_revision:x.revision??null};
+}
+// Explicit pilot only. Authenticate owner and check revision before any upload.
+if(x.action==="save"&&x.storage_v3_write===true){
+ const authHeaders={apikey:service,Authorization:"Bearer "+service};
+ const invoke=async(name:string,args:Record<string,unknown>)=>{
+  const result=await fetch(url+"/rest/v1/rpc/"+name,{method:"POST",headers:{...authHeaders,"Content-Type":"application/json"},body:JSON.stringify(args),signal:AbortSignal.timeout(8000)});
+  if(!result.ok)throw Error("write_rpc_failed");return result.json();
+ };
+ const actor=body.p_actor;
+ if(await invoke("jjack_art_v3_write_ready",{p_actor:actor,p_item:x.item,p_revision:x.revision})!==true)return send({ok:false,code:"not_ready"},409);
+ if(x.payload?.version===3)return send({ok:false,code:"invalid_art"},400);
+ const verifiedReader=artReferenceReader(url,service);
+ try{
+  const seen=new Set<string>();
+  for(const part of ["front","back"]){
+   const layer=x.payload?.[part];if(layer==null)continue;
+   const m=layer.image.match(/^data:image\/(png|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
+   if(!m)throw Error("invalid_image");
+   const raw=atob(m[2]);if(btoa(raw)!==m[2])throw Error("invalid_image");
+   const bin=Uint8Array.from(raw,c=>c.charCodeAt(0));if(!bin.length||bin.length>210000)throw Error("invalid_image");
+   const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bin))).map(n=>n.toString(16).padStart(2,"0")).join("");
+   const path=digest+"."+m[1];if(seen.has(path))continue;seen.add(path);
+   // Immutable, content-addressed upload. A duplicate is accepted only after full readback.
+   const up=await fetch(url+"/storage/v1/object/jjack-art-private/"+path,{method:"POST",headers:{...authHeaders,"Content-Type":"image/"+m[1],"Cache-Control":"max-age=31536000","x-upsert":"false"},body:bin,signal:AbortSignal.timeout(12000)});
+   if(!up.ok&&![400,409].includes(up.status))throw Error("upload_failed");
+   const stored=await verifiedReader.download(path,bin.length);
+   if(stored!==layer.image)throw Error("readback_mismatch");
+   if(await invoke("jjack_art_v3_register",{p_actor:actor,p_path:path,p_bytes:bin.length})!==true)throw Error("register_failed");
+  }
+  const saved=await invoke("jjack_art_v3_save",{p_actor:actor,p_item:x.item,p_payload:x.payload,p_revision:x.revision});
+  return send(saved);
+ }catch{return send({ok:false,code:"storage_write_failed"},503)}
 }
 const r=await fetch(url+"/rest/v1/rpc/"+rpc,{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify(body)});
 if(!r.ok){const e=await r.json().catch(()=>({}));return send({ok:false,code:e.code==="42501"?"forbidden":"unavailable"},e.code==="42501"?403:503)}
