@@ -22,7 +22,9 @@ Deno.serve(async(req:Request)=>{
  };
  let stage="manifest";
  try{
-  const m=await rpc("jjack_art_backup_manifest",{p_token:token});
+  const rawManifest=await rpc("jjack_art_backup_manifest_text",{p_token:token});
+  if(typeof rawManifest!=="string"||encoder.encode(rawManifest).length>1500000)throw Error("manifest_text_invalid");
+  const m=JSON.parse(rawManifest);
   if(m.format!=="jjack-art-backup-v3"||!Array.isArray(m.files)||!Array.isArray(m.current)||!Array.isArray(m.history)||m.files.length>500)throw Error("invalid_manifest");
   const total=m.files.reduce((n:number,p:any)=>n+p.bytes,0);if(!Number.isFinite(total)||total>16000000)throw Error("archive_limit");
   const data=new Map<string,Uint8Array>();
@@ -41,11 +43,12 @@ Deno.serve(async(req:Request)=>{
   for(const ref of refs){if(ref.version!==3||!ref.files||typeof ref.files!=="object")throw Error("invalid_ref");for(const [path,bytes] of Object.entries(ref.files)){if(data.get(path)?.length!==bytes)throw Error("missing_ref")}}
   const asImage=(p:string)=>{const b=data.get(p);if(!b)throw Error("missing_file");let raw="";for(let i=0;i<b.length;i+=8192)raw+=String.fromCharCode(...b.subarray(i,i+8192));return "data:image/"+p.split(".")[1]+";base64,"+btoa(raw)};
   async function verify(ref:any){const images=Object.fromEntries(Object.keys(ref.files).map(p=>[p,asImage(p)]));const a=await rpc("jjack_art_reference_v3_unpack",{p_ref:ref,p_images:images});if(!a||typeof a!=="object")throw Error("restore_failed")}
-  const sample=refs.find((r:any)=>r.art?.front&&r.art?.back)||refs[0];if(!sample)throw Error("missing_sample");await verify(sample);
+  const sample=refs.find((r:any)=>r.art?.front&&r.art?.back)||refs[0];if(!sample)throw Error("missing_sample");
+  const checked=await rpc("jjack_art_backup_verify_text_batch",{p_token:token,p_manifest:rawManifest,p_indices:[refs.indexOf(sample)],p_images:Object.fromEntries(Object.keys(sample.files).map(p=>[p,asImage(p)]))});if(!checked.ok||checked.checked!==1)throw Error("restore_failed");
   const only=m.files.find((p:any)=>p.storage_only);if(only){const art={front:{image:asImage(only.path),pos:[18,-7,120,67],enabled:true},back:null};const ref=await rpc("jjack_art_reference_v3_pack",{p_art:art});await verify(ref)}
   stage="archive";
-  const manifest={...m,restore_check:{files:data.size,references:refs.length,sample_verified:true,storage_only_sample_verified:!!only}};
-  const entries:Uint8Array[][]=[tarEntry("manifest.json",encoder.encode(JSON.stringify(manifest,null,2))),tarEntry("README.txt",encoder.encode("JJACK CLUB ART BACKUP V3\nAll image names contain their SHA-256 digest. manifest.json stores current and historical art references, coordinates and revisions. This archive excludes member and economy data. Restore through a reviewed migration; do not overwrite production directly.\n"))];
+  // The archive retains exact PostgreSQL numeric representations; never stringify parsed manifest.
+  const entries:Uint8Array[][]=[tarEntry("manifest.json",encoder.encode(rawManifest)),tarEntry("README.txt",encoder.encode("JJACK CLUB ART BACKUP V3\nAll image names contain their SHA-256 digest. manifest.json stores current and historical art references, coordinates and revisions. This archive excludes member and economy data. Restore through a reviewed migration; do not overwrite production directly.\n"))];
   for(const p of m.files)entries.push(tarEntry("images/"+p.path,data.get(p.path)!));
   const tar=concat([...entries.flat(),new Uint8Array(1024)]);
   const archive=new Uint8Array(await new Response(new Blob([tar]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
