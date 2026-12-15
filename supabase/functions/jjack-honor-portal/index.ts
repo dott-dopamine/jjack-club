@@ -41,7 +41,23 @@ function artReferenceReader(base:string,service:string){
   const ref=await rpc("jjack_art_reference_v3_pack",{p_art:art});
   return await hydrate(ref);
  }
- return {isRef,hydrate,verifyLegacy};
+ // The source text must be supplied only by an authorized server read, never the client.
+ async function hydrateExact(refText:string){
+  if(typeof refText!=="string"||refText.length>120000)throw Error("invalid_reference_text");
+  const ref=JSON.parse(refText);
+  if(!isRef(ref)||!ref.files||typeof ref.files!=="object"||Array.isArray(ref.files))throw Error("invalid_reference");
+  const entries=Object.entries(ref.files);if(entries.length>2)throw Error("invalid_reference");
+  const images=Object.fromEntries(await Promise.all(entries.map(async([path,n])=>[path,await download(path,n as number)])));
+  const raw=await rpc("jjack_art_reference_v3_unpack_text",{p_ref_text:refText,p_images:images});
+  if(typeof raw!=="string")throw Error("invalid_restore");
+  const art=JSON.parse(raw);if(!art||typeof art!=="object"||Array.isArray(art))throw Error("invalid_restore");
+  return art;
+ }
+ async function verifyLegacyExact(artText:string){
+  const refText=await rpc("jjack_art_reference_v3_pack_text",{p_art_text:artText});
+  return await hydrateExact(refText);
+ }
+ return {isRef,hydrate,verifyLegacy,hydrateExact,verifyLegacyExact};
 }
 
 Deno.serve(async(req:Request)=>{
@@ -59,30 +75,27 @@ let x;try{x=JSON.parse(raw)}catch{return send({ok:false,code:"invalid"},400)}
 if(!x||!["monthly","all","history"].includes(x.period))return send({ok:false,code:"invalid"},400);
 if(typeof x.token!=="string"||!(/^[0-9a-f]{64}$/).test(x.token))return send({ok:false,code:"session_invalid"},401);
 const history=x.period==="history";
-const r=await fetch(url+"/rest/v1/rpc/"+(history?"jjack_honor_history":"jjack_honor_portal"),{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify(history?{p_token:x.token}:{p_token:x.token,p_period:x.period})});
+const r=await fetch(url+"/rest/v1/rpc/"+(history?"jjack_honor_history":"jjack_honor_portal_exact"),{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify(history?{p_token:x.token}:{p_token:x.token,p_period:x.period})});
 if(!r.ok)return send({ok:false,code:"unavailable"},503);
 const d=await r.json();
 // Honor rankings retain their legacy response format; only authorized art payloads are hydrated.
 if(d.ok&&!history&&d.art&&typeof d.art==="object"&&!Array.isArray(d.art)){
- const readerV3=artReferenceReader(url,service);
- const entries=Object.entries(d.art);
+ const readerV3=artReferenceReader(url,service),entries=Object.entries(d.art);
+ let checked=0,auditFailed=false;
  try{
-  const refs=entries.filter(([,art])=>readerV3.isRef(art));
-  for(let i=0;i<refs.length;i+=3){
-   const restored=await Promise.all(refs.slice(i,i+3).map(async([id,art])=>[id,await readerV3.hydrate(art)]));
-   for(const [id,art] of restored)d.art[id as string]=art;
+  for(let i=0;i<entries.length;i+=3){
+   const part=await Promise.all(entries.slice(i,i+3).map(async([id,raw])=>{
+    if(raw===null)return [id,null];
+    if(typeof raw!=="string")throw Error("invalid exact art");
+    const art=JSON.parse(raw);
+    if(readerV3.isRef(art)){const restored=await readerV3.hydrateExact(raw);checked++;return [id,restored];}
+    if(x.storage_v3===true){try{const restored=await readerV3.verifyLegacyExact(raw);checked++;return [id,restored];}catch{auditFailed=true;}}
+    return [id,art];
+   }));
+   for(const [id,art] of part)d.art[id as string]=art;
   }
  }catch{return send({ok:false,code:"unavailable"},503)}
- if(x.storage_v3===true){
-  try{
-   const restored:Record<string,unknown>={};
-   for(let i=0;i<entries.length;i+=3){
-    const part=await Promise.all(entries.slice(i,i+3).map(async([id])=>[id,await readerV3.verifyLegacy(d.art[id])]));
-    for(const [id,art] of part)restored[id as string]=art;
-   }
-   Object.assign(d.art,restored);d.storage_v3_verified=entries.length>0;d.storage_v3_checked=entries.length;
-  }catch{d.storage_v3_verified=false;d.storage_v3_checked=0}
- }
+ if(x.storage_v3===true){d.storage_v3_verified=!auditFailed&&checked>0;d.storage_v3_checked=auditFailed?0:checked;}
 }
 return send(d,d.code==="closed"?503:d.code==="session_invalid"?401:200);
 }catch{return send({ok:false,code:"unavailable"},503)}
