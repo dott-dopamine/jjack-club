@@ -1918,7 +1918,8 @@ function fetchEquippedMemberArt(look=economyEquipped,revalidate=false){
 }
 async function fetchShopBackgroundArt(){return fetchMemberArt();}
 function fetchMemberArt(){
- if(!memberToken||!economyItems.length)return Promise.resolve([]);
+ // Honor rankings render their own batched art; never start hidden catalog requests there.
+ if(!memberToken||!economyItems.length||jjPage==='rank')return Promise.resolve([]);
  const my=memberEpoch,t=memberToken;
  if(memberCatalogArtJob?.epoch===my)return memberCatalogArtJob.promise;
  const attempted=new Set();
@@ -1930,7 +1931,7 @@ function fetchMemberArt(){
  const job={epoch:my,promise:null};
  memberCatalogArtJob=job;
  job.promise=Promise.all(Array.from({length:4},async()=>{
-  while(my===memberEpoch&&t===memberToken){
+  while(my===memberEpoch&&t===memberToken&&jjPage!=='rank'){
    const item=next();if(!item)return;
    attempted.add(item.id);
    await fetchMemberArtItem(item.id);
