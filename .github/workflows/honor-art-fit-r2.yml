@@ -1,0 +1,20 @@
+name: Honor Art Revision 2 fitting
+on:
+  push:
+    branches: [main]
+    paths: ['tests/honor-art-fit-r2.cjs', 'docs/honor-art/2026-12-15-rev2-source.json', '.github/workflows/honor-art-fit-r2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/honor-art-fit-r2.cjs
