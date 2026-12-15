@@ -60,11 +60,16 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
  try{
   for(const [width,height] of sizes){
    const page=await browser.newPage({viewport:{width,height},hasTouch:width<1300,deviceScaleFactor:1});
-   const errors=[],calls=[];
+   const errors=[],calls=[],matchActions=[];
+   let matchFixture=null;
    page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/*',route=>{
     if(route.request().url().startsWith(url+'/')||route.request().url().startsWith('data:'))return route.continue();
     calls.push(route.request().url());
+    if(matchFixture&&route.request().url().includes('jjack-match-portal')){
+     const body=route.request().postDataJSON();matchActions.push(body.action);
+     return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,match:matchFixture})});
+    }
     return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:false,code:'qa_blocked'})});
    });
    await page.goto(url);await page.waitForFunction(()=>typeof showPractice==='function'&&typeof jjViewMatch==='function');
@@ -109,6 +114,35 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
    for(const id of ['engine-players','engine-status','engine-hand','engine-draw','engine-discard','engine-ron','engine-tsumo','jj-emoji-toggle']){
     assert.ok(Math.abs(practiceGeom[id][2]-onlineGeom[id][2])<=4,id+' width differs at '+width+'x'+height);
    }
+   // Five-seat mixed match: synthetic server snapshot only, never real accounts or rewards.
+   const five=await page.evaluate(()=>{const g=structuredClone(liveMatch);const other=g.players.filter(p=>p.seat!==g.self);const seat=Math.max(...g.players.map(p=>p.seat))+1;
+    g.players.push({...other[0],seat,nickname:'QA CPU 2',cpu:true,connection:'online',discards:[],open:[]});
+    other[0].cpu=true;other[0].nickname='QA CPU 1';other[0].connection='online';
+    g.mode='large';g.phase='draw';g.turn=g.self;g.series={...g.series,hand_total:20,rotations:4};g.revision+=10;g.server_time=new Date().toISOString();
+    liveApply(g);return g;});
+   matchFixture=five;
+   const seats=page.locator('#engine-players .engine-person');
+   assert.equal(await seats.count(),5,'five seats');
+   assert.deepEqual((await seats.evaluateAll(es=>es.map(e=>e.dataset.position))).sort(),['left','right','self','top1','top2'],'five seat positions');
+   assert.equal(await seats.locator('.jj-player-connection').filter({hasText:'CPU'}).count(),2,'mixed CPU labels');
+   assert.equal(await page.locator('#engine-draw').isEnabled(),true,'human turn');
+   // Offline must retain the match, disable controls, and not replay a mutation on recovery.
+   await page.evaluate(()=>window.dispatchEvent(new Event('offline')));
+   assert.equal(await page.locator('#engine-draw').isDisabled(),true,'offline draw blocked');
+   await page.evaluate(()=>liveRequest('draw'));
+   assert.equal(matchActions.filter(a=>a!=='list').length,0,'offline mutation blocked');
+   const recovered=structuredClone(five);recovered.revision+=1;recovered.wall_count-=1;recovered.server_time=new Date().toISOString();
+   matchFixture=recovered;
+   await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+   await page.waitForFunction(revision=>liveMatch?.revision===revision&&!v15TransportLost&&!liveBusy,recovered.revision);
+   assert.equal(await page.locator('#engine-draw').isEnabled(),true,'recovered controls');
+   assert.equal(await seats.count(),5,'recovered seats');
+   assert.equal(await page.evaluate(()=>liveMatch.wall_count),recovered.wall_count,'latest server state');
+   await page.evaluate(old=>liveApply(old),five);
+   assert.equal(await page.evaluate(()=>liveMatch.revision),recovered.revision,'stale snapshot ignored');
+   assert.ok(matchActions.includes('list'),'reconnection queried server');
+   assert.equal(matchActions.filter(a=>a!=='list').length,0,'no action replay or penalty on recovery');
+   console.log(width+'x'+height+' five-seat CPU mixed and reconnect checks OK');
    assert.deepEqual(errors,[],'page errors at '+width+'x'+height);
    console.log(width+'x'+height+' shared view and isolated commands OK',JSON.stringify({practice:practiceGeom,online:onlineGeom}));
    await page.close();
