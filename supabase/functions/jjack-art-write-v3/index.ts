@@ -66,6 +66,21 @@ Deno.serve(async(req:Request)=>{
    if(digest!==p.path.slice(0,64))throw Error("hash_mismatch");
    stage="register";
    if(await rpc("jjack_art_v3_register",{p_actor:user.id,p_path:p.path,p_bytes:p.bin.length})!==true)throw Error("register_failed");
+   stage="backup_upload";upstream=0;
+   const backup=await fetch(url+"/storage/v1/object/jjack-art-backup-private/"+p.path,{method:"POST",headers:{...authHeaders,"Content-Type":p.mime,"Cache-Control":"max-age=31536000","x-upsert":"false"},body:p.bin,signal:AbortSignal.timeout(12000)});
+   upstream=backup.status;
+   if(!backup.ok&&![400,409].includes(backup.status))throw Error("backup_upload_failed");
+   stage="backup_readback";upstream=0;
+   const br=await fetch(url+"/storage/v1/object/authenticated/jjack-art-backup-private/"+p.path,{headers:authHeaders,signal:AbortSignal.timeout(12000)});
+   upstream=br.status;if(!br.ok||!br.body)throw Error("backup_read_failed");
+   const breader=br.body.getReader();let boffset=0;const bbytes=new Uint8Array(p.bin.length);
+   while(true){const {done,value}=await breader.read();if(done)break;if(boffset+value.length>bbytes.length){await breader.cancel();throw Error("backup_size_mismatch")}bbytes.set(value,boffset);boffset+=value.length}
+   if(boffset!==bbytes.length||!bbytes.every((v,i)=>v===p.bin[i]))throw Error("backup_readback_mismatch");
+   const bdigest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bbytes))).map(n=>n.toString(16).padStart(2,"0")).join("");
+   if(bdigest!==p.path.slice(0,64))throw Error("backup_hash_mismatch");
+   stage="backup_register";
+   if(await rpc("jjack_art_v3_register_backup",{p_actor:user.id,p_path:p.path,p_bytes:p.bin.length})!==true)throw Error("backup_register_failed");
+
   }
   stage="save";
   const result=await rpc("jjack_art_v3_test_save",args);
