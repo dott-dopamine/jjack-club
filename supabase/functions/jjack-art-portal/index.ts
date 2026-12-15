@@ -41,7 +41,23 @@ function artReferenceReader(base:string,service:string){
   const ref=await rpc("jjack_art_reference_v3_pack",{p_art:art});
   return await hydrate(ref);
  }
- return {isRef,hydrate,verifyLegacy};
+ // The source text must be supplied only by an authorized server read, never the client.
+ async function hydrateExact(refText:string){
+  if(typeof refText!=="string"||refText.length>120000)throw Error("invalid_reference_text");
+  const ref=JSON.parse(refText);
+  if(!isRef(ref)||!ref.files||typeof ref.files!=="object"||Array.isArray(ref.files))throw Error("invalid_reference");
+  const entries=Object.entries(ref.files);if(entries.length>2)throw Error("invalid_reference");
+  const images=Object.fromEntries(await Promise.all(entries.map(async([path,n])=>[path,await download(path,n as number)])));
+  const raw=await rpc("jjack_art_reference_v3_unpack_text",{p_ref_text:refText,p_images:images});
+  if(typeof raw!=="string")throw Error("invalid_restore");
+  const art=JSON.parse(raw);if(!art||typeof art!=="object"||Array.isArray(art))throw Error("invalid_restore");
+  return art;
+ }
+ async function verifyLegacyExact(artText:string){
+  const refText=await rpc("jjack_art_reference_v3_pack_text",{p_art_text:artText});
+  return await hydrateExact(refText);
+ }
+ return {isRef,hydrate,verifyLegacy,hydrateExact,verifyLegacyExact};
 }
 
 Deno.serve(async(req:Request)=>{
@@ -60,7 +76,7 @@ if(x.action!=="list"&&(typeof x.item!=="string"||!(/^[A-Za-z0-9_-]{1,64}$/).test
 let rpc:string,body:Record<string,unknown>;
 if(x.action==="member"){
  if(typeof x.token!=="string"||!(/^[0-9a-f]{64}$/).test(x.token))return send({ok:false,code:"session_invalid"},401);
- rpc="jjack_art_member";body={p_token:x.token,p_item:x.item};
+ rpc="jjack_art_member_exact";body={p_token:x.token,p_item:x.item};
 }else{
  const auth=req.headers.get("authorization")||"";
  if(!/^Bearer [^\s]+$/i.test(auth))return send({ok:false,code:"unauthorized"},401);
@@ -76,7 +92,7 @@ if(x.action==="member"){
    if(img.startsWith("data:image/png")?!(bin.startsWith("\x89PNG\r\n\x1a\n")):!(bin.startsWith("RIFF")&&bin.slice(8,12)==="WEBP"))return send({ok:false,code:"invalid_art"},400);
   }
  }
- rpc="jjack_art_admin";body={p_actor:user.id,p_action:x.action,p_item:x.item??null,p_payload:["save","create","sale"].includes(x.action)?x.payload:null,p_revision:x.revision??null};
+ rpc=["get","history_get"].includes(x.action)?"jjack_art_admin_read_exact":"jjack_art_admin";body={p_actor:user.id,p_action:x.action,p_item:x.item??null,p_payload:["save","create","sale"].includes(x.action)?x.payload:null,p_revision:x.revision??null};
 }
 const r=await fetch(url+"/rest/v1/rpc/"+rpc,{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify(body)});
 if(!r.ok){const e=await r.json().catch(()=>({}));return send({ok:false,code:e.code==="42501"?"forbidden":"unavailable"},e.code==="42501"?403:503)}
@@ -85,17 +101,20 @@ const d=await r.json();
 if(d.ok&&["member","get","history_get"].includes(x.action)){
  const keys=x.action==="member"?["art"]:["draft","published"];
  const readerV3=artReferenceReader(url,service);
- for(const k of keys)if(readerV3.isRef(d[k])){
-  try{d[k]=await readerV3.hydrate(d[k]);}catch{return send({ok:false,code:"unavailable"},503)}
- }
- if(x.storage_v3===true){
-  let checked=0;
+ let checked=0,auditFailed=false;
+ for(const k of keys){
+  if(d[k]==null)continue;
   try{
-   const restored:Record<string,unknown>={};
-   for(const k of keys){if(d[k]!=null){restored[k]=await readerV3.verifyLegacy(d[k]);checked++}}
-   Object.assign(d,restored);d.storage_v3_verified=checked>0;d.storage_v3_checked=checked;
-  }catch{d.storage_v3_verified=false;d.storage_v3_checked=0}
+   const raw=d[k];if(typeof raw!=="string")throw Error("invalid exact art");
+   const a=JSON.parse(raw);
+   if(readerV3.isRef(a)){d[k]=await readerV3.hydrateExact(raw);checked++;}
+   else{
+    d[k]=a;
+    if(x.storage_v3===true){try{d[k]=await readerV3.verifyLegacyExact(raw);checked++;}catch{auditFailed=true;}}
+   }
+  }catch{return send({ok:false,code:"unavailable"},503)}
  }
+ if(x.storage_v3===true){d.storage_v3_verified=!auditFailed&&checked>0;d.storage_v3_checked=auditFailed?0:checked;}
 }
 
 // Opt-in only: existing member and administrator clients keep their exact legacy JSON format.
