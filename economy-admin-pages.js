@@ -153,6 +153,19 @@ new MutationObserver(()=>{if(!owner()&&!dlg.classList.contains('hidden'))close()
 @media(max-width:999px){#jj-honor-admin .jj-ha-block{padding:12px}#jj-honor-admin .jj-ha-rule-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){#jj-honor-admin{padding:12px}#jj-honor-admin .jj-ha-heading h2{font-size:20px}#jj-honor-admin .jj-ha-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}#jj-honor-admin .jj-ha-tabs button{font-size:12px;padding:6px 2px;min-height:44px}#jj-honor-admin .jj-ha-metric{padding:9px 7px}#jj-honor-admin .jj-ha-metric span{font-size:11px}#jj-honor-admin .jj-ha-metric strong{font-size:15px}#jj-honor-admin .jj-ha-rule-grid select,#jj-honor-admin .jj-ha-filter{font-size:16px}}
 `;
+ style.textContent+=`
+/* Keep the Honor workspace frame stationary as differently sized tabs replace content. */
+html:has(body.jj-owner[data-jj-owner-page="honor"]){overflow-anchor:none}
+#jj-honor-admin{overflow-anchor:none}
+#jj-honor-admin .jj-ha-tabs button{font-weight:700}
+#jj-honor-admin .jj-ha-tabs button[aria-pressed=true]{font-weight:700}
+@media(min-width:851px){
+ html:has(body.jj-owner[data-jj-owner-page="honor"]){overflow-y:scroll;scrollbar-gutter:stable}
+ #jj-honor-admin{min-height:calc(100vh - 160px)}
+ #jj-honor-admin .jj-ha-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,540px)}
+ #jj-honor-admin .jj-ha-tabs button{min-width:0;white-space:nowrap;padding-inline:12px}
+}
+`;
  document.head.append(style);
  const at=k=>panel.querySelector('[data-ha="'+k+'"]'),root=at('body');
  const labels={overall:'종합왕',wins:'승리왕',score:'화료왕',play:'꾸준함',missions:'도감왕',collection:'수집왕'}, periods={monthly:'월간',all:'역대'}, actions={grant:'지급',keep:'유지',revoke:'회수'};
@@ -163,7 +176,15 @@ new MutationObserver(()=>{if(!owner()&&!dlg.classList.contains('hidden'))close()
  let generation=0,writeBusy=false,tab='connections',snapshot=null,pending=null,warmKey=null;
  const tabSections={connections:['connections','editor'],overview:['automation','rankings','holders','preview'],history:['rule-history','payout-history','archives']};
  function applyTab(){for(const b of panel.querySelectorAll('[data-ha-tab]'))b.setAttribute('aria-pressed',String(b.dataset.haTab===tab));for(const n of root.children){const section=n.dataset.haSection;n.hidden=!!section&&!tabSections[tab].includes(section);}}
- for(const b of panel.querySelectorAll('[data-ha-tab]'))b.onclick=()=>{tab=b.dataset.haTab;applyTab();};
+ function switchTab(next){
+  if(next===tab||!Object.hasOwn(tabSections,next))return;
+  const bar=panel.querySelector('.jj-ha-tabs'),top=bar.getBoundingClientRect().top;
+  tab=next;applyTab();
+  // Compensate only a real layout displacement; never navigate or reload the page.
+  const delta=bar.getBoundingClientRect().top-top;
+  if(Math.abs(delta)>1)window.scrollBy({top:delta,left:0,behavior:'instant'});
+ }
+ for(const b of panel.querySelectorAll('[data-ha-tab]'))b.onclick=()=>switchTab(b.dataset.haTab);
  function resetCache(){pending?.controller.abort();pending=null;snapshot=null;warmKey=null;}
  function close(){generation++;writeBusy=false;root.replaceChildren();at('status').textContent='최신 서버 정보를 확인해요.';at('reload').disabled=false;panel.classList.add('hidden');if(!owner())resetCache();}
  function open(){if(!owner()||jjOwnerPage!=='honor')return;panel.classList.remove('hidden');applyTab();load();}
