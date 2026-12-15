@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - 'index.html'
+      - 'economy-admin-pages.js'
+      - 'tests/art-v3-workshop-save.cjs'
       - 'tests/shop-fitting-browser.cjs'
       - 'tests/art-storage-read.cjs'
       - '.github/workflows/shop-fitting-room.yml'
@@ -18,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node --check economy-admin-pages.js
+      - run: node tests/art-v3-workshop-save.cjs
       - run: node tests/art-storage-read.cjs
       - run: npm install --no-save --no-package-lock playwright@1.51.1
       - run: npx playwright install --with-deps chromium
