@@ -41,7 +41,23 @@ function artReferenceReader(base:string,service:string){
   const ref=await rpc("jjack_art_reference_v3_pack",{p_art:art});
   return await hydrate(ref);
  }
- return {isRef,hydrate,verifyLegacy};
+ // The source text must be supplied only by an authorized server read, never the client.
+ async function hydrateExact(refText:string){
+  if(typeof refText!=="string"||refText.length>120000)throw Error("invalid_reference_text");
+  const ref=JSON.parse(refText);
+  if(!isRef(ref)||!ref.files||typeof ref.files!=="object"||Array.isArray(ref.files))throw Error("invalid_reference");
+  const entries=Object.entries(ref.files);if(entries.length>2)throw Error("invalid_reference");
+  const images=Object.fromEntries(await Promise.all(entries.map(async([path,n])=>[path,await download(path,n as number)])));
+  const raw=await rpc("jjack_art_reference_v3_unpack_text",{p_ref_text:refText,p_images:images});
+  if(typeof raw!=="string")throw Error("invalid_restore");
+  const art=JSON.parse(raw);if(!art||typeof art!=="object"||Array.isArray(art))throw Error("invalid_restore");
+  return art;
+ }
+ async function verifyLegacyExact(artText:string){
+  const refText=await rpc("jjack_art_reference_v3_pack_text",{p_art_text:artText});
+  return await hydrateExact(refText);
+ }
+ return {isRef,hydrate,verifyLegacy,hydrateExact,verifyLegacyExact};
 }
 
 const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"apikey, authorization, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
@@ -58,12 +74,12 @@ Deno.serve(async(req:Request)=>{
   if(typeof x?.token!=="string"||!/^[0-9a-f]{64}$/.test(x.token))return send({ok:false,code:"session_invalid"},401);
   if(!Array.isArray(x.items)||x.items.length<1||x.items.length>8||x.items.some((i:unknown)=>typeof i!=="string"||!/^[A-Za-z0-9_-]{1,64}$/.test(i)))return send({ok:false,code:"invalid"},400);
   const items=[...new Set<string>(x.items)];
-  const r=await fetch(base+"/rest/v1/rpc/jjack_art_member_batch",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({p_token:x.token,p_items:items}),signal:AbortSignal.timeout(10000)});
+  const r=await fetch(base+"/rest/v1/rpc/jjack_art_member_batch_exact",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({p_token:x.token,p_items:items}),signal:AbortSignal.timeout(10000)});
   if(!r.ok)return send({ok:false,code:"unavailable"},503);
   const d=await r.json();if(!d.ok)return send(d,d.code==="session_invalid"?401:d.code==="closed"?503:400);
   const reader=artReferenceReader(base,service),art=Object.create(null),failed=[];
   for(let i=0;i<items.length;i+=4)await Promise.all(items.slice(i,i+4).map(async id=>{
-   try{if(!Object.hasOwn(d.art,id))throw Error("missing");const a=d.art[id];art[id]=reader.isRef(a)?await reader.hydrate(a):a;}catch{failed.push(id)}
+   try{if(!Object.hasOwn(d.art,id))throw Error("missing");const raw=d.art[id];if(raw===null){art[id]=null;return}if(typeof raw!=="string")throw Error("invalid exact art");const a=JSON.parse(raw);art[id]=reader.isRef(a)?await reader.hydrateExact(raw):a;}catch{failed.push(id)}
   }));
   return send({ok:true,art,failed});
  }catch{return send({ok:false,code:"unavailable"},503)}
