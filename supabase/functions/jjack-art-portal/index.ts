@@ -1,3 +1,49 @@
+// Private V3 read adapter. Call only after the existing authorized RPC succeeds.
+// Never accept an image path or reference envelope directly from request input.
+function artReferenceReader(base:string,service:string){
+ const headers={apikey:service,Authorization:"Bearer "+service};
+ const downloads=new Map<string,Promise<{image:string,bytes:number}>>();
+ async function rpc(name:string,body:Record<string,unknown>){
+  const r=await fetch(base+"/rest/v1/rpc/"+name,{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
+  if(!r.ok)throw Error("codec_unavailable");
+  return await r.json();
+ }
+ async function download(path:string,expected:number){
+  if(!/^[a-f0-9]{64}\.(png|webp)$/.test(path)||!Number.isInteger(expected)||expected<1||expected>210000)throw Error("invalid_reference");
+  if(!downloads.has(path))downloads.set(path,(async()=>{
+   const r=await fetch(base+"/storage/v1/object/authenticated/jjack-art-private/"+path,{headers,signal:AbortSignal.timeout(8000)});
+   if(!r.ok||!r.body)throw Error("storage_unavailable");
+   const reader=r.body.getReader(),out=new Uint8Array(expected);let size=0;
+   while(true){const {done,value}=await reader.read();if(done)break;
+    if(size+value.length>expected){await reader.cancel();throw Error("size_mismatch")}
+    out.set(value,size);size+=value.length;
+   }
+   if(size!==expected)throw Error("size_mismatch");
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",out))).map(n=>n.toString(16).padStart(2,"0")).join("");
+   if(hash!==path.slice(0,64))throw Error("hash_mismatch");
+   const ext=path.endsWith(".png")?"png":"webp";
+   if(ext==="png"?!(out[0]===137&&out[1]===80&&out[2]===78&&out[3]===71&&out[4]===13&&out[5]===10&&out[6]===26&&out[7]===10):!(String.fromCharCode(...out.slice(0,4))==="RIFF"&&String.fromCharCode(...out.slice(8,12))==="WEBP"))throw Error("signature_mismatch");
+   let raw="";for(let i=0;i<out.length;i+=8192)raw+=String.fromCharCode(...out.subarray(i,i+8192));
+   return {image:"data:image/"+ext+";base64,"+btoa(raw),bytes:size};
+  })());
+  const result=await downloads.get(path)!;if(result.bytes!==expected)throw Error("size_mismatch");return result.image;
+ }
+ const isRef=(a:any)=>a!==null&&typeof a==="object"&&a.version===3;
+ async function hydrate(ref:any){
+  if(!isRef(ref)||!ref.files||typeof ref.files!=="object"||Array.isArray(ref.files))throw Error("invalid_reference");
+  const entries=Object.entries(ref.files);if(entries.length>2)throw Error("invalid_reference");
+  const images=Object.fromEntries(await Promise.all(entries.map(async([path,n])=>[path,await download(path,n as number)])));
+  const restored=await rpc("jjack_art_reference_v3_unpack",{p_ref:ref,p_images:images});
+  if(!restored||typeof restored!=="object"||Array.isArray(restored))throw Error("invalid_restore");
+  return restored;
+ }
+ async function verifyLegacy(art:any){
+  const ref=await rpc("jjack_art_reference_v3_pack",{p_art:art});
+  return await hydrate(ref);
+ }
+ return {isRef,hydrate,verifyLegacy};
+}
+
 Deno.serve(async(req:Request)=>{
 const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"apikey, authorization, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 const send=(d:unknown,status=200)=>new Response(JSON.stringify(d),{status,headers});
@@ -35,6 +81,23 @@ if(x.action==="member"){
 const r=await fetch(url+"/rest/v1/rpc/"+rpc,{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify(body)});
 if(!r.ok){const e=await r.json().catch(()=>({}));return send({ok:false,code:e.code==="42501"?"forbidden":"unavailable"},e.code==="42501"?403:503)}
 const d=await r.json();
+// Authorized read only. Legacy traffic stays unchanged unless it explicitly asks for a V3 audit.
+if(d.ok&&["member","get","history_get"].includes(x.action)){
+ const keys=x.action==="member"?["art"]:["draft","published"];
+ const readerV3=artReferenceReader(url,service);
+ for(const k of keys)if(readerV3.isRef(d[k])){
+  try{d[k]=await readerV3.hydrate(d[k]);}catch{return send({ok:false,code:"unavailable"},503)}
+ }
+ if(x.storage_v3===true){
+  let checked=0;
+  try{
+   const restored:Record<string,unknown>={};
+   for(const k of keys){if(d[k]!=null){restored[k]=await readerV3.verifyLegacy(d[k]);checked++}}
+   Object.assign(d,restored);d.storage_v3_verified=checked>0;d.storage_v3_checked=checked;
+  }catch{d.storage_v3_verified=false;d.storage_v3_checked=0}
+ }
+}
+
 // Opt-in only: existing member and administrator clients keep their exact legacy JSON format.
 if(d.ok&&x.storage===true&&["member","get","history_get"].includes(x.action)){
  try{
