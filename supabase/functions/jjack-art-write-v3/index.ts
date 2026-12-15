@@ -47,8 +47,10 @@ Deno.serve(async(req:Request)=>{
   const args={p_actor:user.id,p_item:x.item,p_payload:x.payload,p_revision:x.revision};
   const ready=await rpc("jjack_art_v3_preflight",args);
   if(!ready||ready.ok!==true)return send({ok:false,code:ready?.code||"not_ready"},ready?.code==="forbidden"?403:ready?.code==="invalid_art"?400:409);
-  if(x.test_only!==true)return send({ok:false,code:"pilot_only"},409);
-  if(await rpc("jjack_art_v3_test_ready",{p_actor:user.id,p_item:x.item,p_revision:x.revision})!==true)return send({ok:false,code:"pilot_item_required"},409);
+  const pilot=x.test_only===true,commit=x.test_only===false&&x.commit_new===true;
+  if(!pilot&&!commit)return send({ok:false,code:"pilot_only"},409);
+  const check=pilot?"jjack_art_v3_test_ready":"jjack_art_v3_controlled_ready";
+  if(await rpc(check,{p_actor:user.id,p_item:x.item,p_revision:x.revision})!==true)return send({ok:false,code:pilot?"pilot_item_required":"v3_not_eligible"},409);
   if(x.dry_run===true)return send({ok:true,preflight:true,files:parts.length});
   for(const p of parts){
    stage="upload";upstream=0;
@@ -83,13 +85,13 @@ Deno.serve(async(req:Request)=>{
 
   }
   stage="save";
-  const result=await rpc("jjack_art_v3_test_save",args);
+  const result=await rpc(pilot?"jjack_art_v3_test_save":"jjack_art_v3_controlled_save",args);
   if(!result||result.ok!==true)return send({ok:false,code:result?.code||"save_failed"},result?.code==="forbidden"?403:result?.code==="invalid_art"?400:409);
   return send(result);
  }catch{
   // Only bounded stage/status and correlation id. Never log tokens, image bytes, item IDs, or request bodies.
   console.error(JSON.stringify({event:"jjack_art_write_failure",request_id:id,stage,upstream}));
   // No automatic retry after save; caller must re-read revision before another attempt.
-  return send({ok:false,code:stage==="save"?"pilot_outcome_unknown":"storage_write_failed"},503);
+  return send({ok:false,code:stage==="save"?"save_outcome_unknown":"storage_write_failed"},503);
  }
 });
