@@ -5,6 +5,38 @@ const root=process.cwd(),server=http.createServer((req,res)=>{const f=path.resol
 const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
 const item=(id,name,slot,extra={})=>({id,name,slot,rarity:'일반',cost:20,available:true,special:false,...extra});
 const items=[item('qa_hat','테스트 모자','hat'),item('qa_hat2','다른 모자','hat'),item('qa_coat','테스트 의상','clothes'),item('qa_special','테스트 특별 장식','acc',{special:true,available:false,rarity:'특별',honor:true}),item('qa_base','기존 모자','hat')];
+
+const staffFixture=JSON.parse(fs.readFileSync(path.join(root,'docs/special-items/elder-sparrow-staff-violet-held-v3.json'),'utf8')).draft;
+async function verifyStaffGrip(page){
+ const result=await page.evaluate(async staff=>{
+  const assert=(ok,msg)=>{if(!ok)throw Error(msg);};
+  const source=staff.front.image;assert(staffGripMatches(source),'approved staff mask mismatch');
+  const pixels=async uri=>{const img=await artLoadImage(uri),c=staffGripCanvas(112,248);c.drawImage(img,0,0);return c.getImageData(0,0,112,248).data};
+  const original=await pixels(source),summary={};
+  async function inspect(uri,label){
+   assert(uri!==source,label+' recolor not applied');const p=await pixels(uri);let changed=0;
+   for(let i=0;i<112*248;i++){const k=i*4;assert(p[k+3]===original[k+3],label+' alpha changed '+i);if(staffGripPixel(i)){if(p[k]!==original[k]||p[k+1]!==original[k+1]||p[k+2]!==original[k+2])changed++;}else if(original[k+3]===255){assert(p[k]===original[k]&&p[k+1]===original[k+1]&&p[k+2]===original[k+2],label+' non-hand pixel changed '+i);}}
+   assert(changed>500,label+' too few recolored hand pixels');summary[label]=changed;return uri;
+  }
+  artOverrides.set('elder_sparrow_staff',staff);
+  assert(bird({acc:'elder_sparrow_staff'},96).includes(source),'base brown design changed');
+  const mount=document.createElement('div');mount.style.cssText='position:fixed;left:-10000px;top:0';document.body.append(mount);
+  const variant=async look=>{mount.innerHTML=bird(look,96);const el=mount.querySelector('svg image[data-staff-grip]');if(el){const job=staffGripJobs.get(el.getAttribute('data-staff-grip'));assert(job,'missing color job');await job;assert(!el.hasAttribute('visibility'),'pending hand remained hidden');return el.getAttribute('href');}return mount.querySelector('svg image:last-of-type')?.getAttribute('href');};
+  try{
+   for(const color of ['pink','cream','blue','gold'])await inspect(await variant({acc:'elder_sparrow_staff',color}),color);
+   const blue=document.getElementById('art-plain-blue-normal').getAttribute('href');
+   artOverrides.set('qa_staff_custom',{front:{image:blue,pos:[0,0,156,156],enabled:true},back:null});
+   await prepareAvatarColorMasks();
+   await inspect(await variant({acc:'elder_sparrow_staff',color:'qa_staff_custom',clothes:'overalls'}),'custom+clothes');
+   const originalVariant=await staffGripMakeVariant(source,'blue',null),customVariant=await staffGripMakeVariant(source,'plain',{image:blue,pos:[0,0,156,156],enabled:true});
+   const bp=await pixels(originalVariant),cp=await pixels(customVariant);let diff=0;for(let i=0;i<bp.length;i++)diff+=Math.abs(bp[i]-cp[i]);assert(diff<3000,'custom source differs from equivalent builtin');
+   assert(!bird({color:'pink'},96).includes(source),'unequipped staff left behind');
+   return summary;
+  }finally{mount.remove();artOverrides.delete('elder_sparrow_staff');artOverrides.delete('qa_staff_custom');}
+ },staffFixture);
+ console.log('staff grip: '+JSON.stringify(result));
+}
+
 const equipped={hat:'qa_base'},catalog={ok:true,items,inventory:['qa_base'],equipped,balance:999};
 const drop={id:'qa_drop',item:'qa_bg',name:'테스트 한정 배경',slot:'bg',rarity:'전설',cost:50,quantity:2,remaining:2,ends_at:'2099-12-31T00:00:00Z'};
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true});
@@ -19,6 +51,7 @@ try{for(const [width,height] of [[320,568],[360,800],[375,667],[390,844],[412,91
  return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(out)});
  });
  await page.goto(url);await page.waitForFunction(()=>typeof jjPreviewLook==='function');
+ await verifyStaffGrip(page);
  await page.evaluate(()=>{memberToken='qa-only';rememberMemberSession(memberToken);memberEpoch++;document.getElementById('member-home').classList.remove('hidden');document.getElementById('entry').classList.add('hidden');jjGo('shop',true)});
  await page.waitForFunction(()=>economyItems.length===5&&!economyBusy);
  const fit=()=>page.evaluate(()=>jjPreviewLook()), expectFit=async x=>assert.deepEqual(await fit(),x);
