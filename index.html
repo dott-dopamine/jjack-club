@@ -2207,6 +2207,20 @@ function jjShopPreview(){
 }
 
 // Acquisition descriptions use approved server links rather than generic champion text.
+// Restore the original achievement plan. Never show progress for a conflicting server rule.
+function jjOriginalAchievementRule(i){
+ const rules={
+  elder_sparrow_staff:{text:'도파민 가입 1주년'},
+  sparrow_doctor_cap:{text:'족보 도감 완성'},
+  rainbow_crystal_wings:{text:'상품 50종 수집',target:50},
+  sacred_tree_legendary_forest:{text:'온라인 대전 300회 완주',target:300}
+ };
+ return Object.hasOwn(rules,i.id)?rules[i.id]:null;
+}
+function jjAchievementRuleMatches(i){
+ const rule=jjOriginalAchievementRule(i);
+ return !rule||(i.condition===rule.text&&Number.isFinite(i.target)&&i.target>0&&(rule.target===undefined||i.target===rule.target)&&Number.isFinite(i.progress));
+}
 function jjAcquisitionLabel(i){
  if(i.honor){
   if(!Array.isArray(i.honor_rules))return '명예 획득 조건 확인 중';
@@ -2218,13 +2232,15 @@ function jjAcquisitionLabel(i){
  }
  if(i.special){
   const condition=typeof i.condition==='string'?i.condition.trim():'';
+  const rule=jjOriginalAchievementRule(i);
+  if(rule&&!jjAchievementRuleMatches(i))return rule.text+'\n서버 지급 조건 점검 중';
   if(!condition)return '획득 조건 준비 중';
   const target=i.target,progress=i.progress;
-  return condition+(Number.isFinite(target)&&target>0&&Number.isFinite(progress)?(i.id==='rainbow_crystal_wings'?'\n최저 진행 룰 ':' · ')+Math.max(0,Math.min(target,progress))+'/'+target:'');
+  return condition+(Number.isFinite(target)&&target>0&&Number.isFinite(progress)?' · '+Math.max(0,Math.min(target,progress))+'/'+target:'');
  }
  return economyOwned.includes(i.id)?'보유 중':'🌾 '+Number(i.cost).toLocaleString('ko-KR');
 }
-const jjOldEconomy=renderEconomy;renderEconomy=function(){if(jjPage==='rank'){jjScene($('jj-home-avatar'),economyEquipped,190);jjScene($('account-avatar'),economyEquipped,190);$('jj-game-wallet-value').textContent=economyBalance.toLocaleString('ko-KR');return}jjOldEconomy();jjScene($('jj-home-avatar'),economyEquipped,190);jjShopPreview();$('jj-game-wallet-value').textContent=economyBalance.toLocaleString('ko-KR');const root=$('economy-items'),rows=jjEconomyRows().filter(i=>Object.hasOwn(slotNames,i.slot)),cards=[...root.querySelectorAll('.economy-item')];cards.forEach((card,idx)=>{const i=rows[idx];if(!i)return;card.classList.toggle('hidden',jjCategory!=='all'&&i.slot!==jjCategory);const old=card.querySelector('button');if(!old)return;const meta=card.querySelector('small');if(meta){meta.className='jj-rarity '+({희귀:'rare',영웅:'epic',전설:'legend'}[i.rarity]||'');meta.textContent=(i.honor?'명예 아이템':i.special?'특별 업적':i.rarity)+' · '+itemSlotLabel(i);}const cost=roomNode('b',jjAcquisitionLabel(i),'price');if(i.special)cost.classList.add('jj-acquisition');if(economyTab==='shop'&&i.special&&!economyOwned.includes(i.id)){if(i.honor&&Array.isArray(i.honor_rules)&&i.honor_rules.length===0)old.textContent='지급 준비 중';else if(!i.honor&&!(typeof i.condition==='string'&&i.condition.trim()))old.textContent='지급 준비 중';}card.insertBefore(cost,old);const row=roomNode('div',null,'jj-item-actions');old.before(row);const selected=jjPreviewSelected(i.slot,i.id);const b=jjPreviewButton(selected?'미리보기 해제':'미리보기',()=>jjPreviewToggle(i),selected);row.append(b,old);old.classList.add('primary');});root.classList.toggle('hidden',jjPage==='shop'&&jjShopTab==='limited');};
+const jjOldEconomy=renderEconomy;renderEconomy=function(){if(jjPage==='rank'){jjScene($('jj-home-avatar'),economyEquipped,190);jjScene($('account-avatar'),economyEquipped,190);$('jj-game-wallet-value').textContent=economyBalance.toLocaleString('ko-KR');return}jjOldEconomy();jjScene($('jj-home-avatar'),economyEquipped,190);jjShopPreview();$('jj-game-wallet-value').textContent=economyBalance.toLocaleString('ko-KR');const root=$('economy-items'),rows=jjEconomyRows().filter(i=>Object.hasOwn(slotNames,i.slot)),cards=[...root.querySelectorAll('.economy-item')];cards.forEach((card,idx)=>{const i=rows[idx];if(!i)return;card.classList.toggle('hidden',jjCategory!=='all'&&i.slot!==jjCategory);const old=card.querySelector('button');if(!old)return;const meta=card.querySelector('small');if(meta){meta.className='jj-rarity '+({희귀:'rare',영웅:'epic',전설:'legend'}[i.rarity]||'');meta.textContent=(i.honor?'명예 아이템':i.special?'특별 업적':i.rarity)+' · '+itemSlotLabel(i);}const cost=roomNode('b',jjAcquisitionLabel(i),'price');if(i.special)cost.classList.add('jj-acquisition');if(economyTab==='shop'&&i.special&&!economyOwned.includes(i.id)){if(i.honor&&Array.isArray(i.honor_rules)&&i.honor_rules.length===0)old.textContent='지급 준비 중';else if(!i.honor&&(!jjAchievementRuleMatches(i)||!(typeof i.condition==='string'&&i.condition.trim())))old.textContent='지급 준비 중';}card.insertBefore(cost,old);const row=roomNode('div',null,'jj-item-actions');old.before(row);const selected=jjPreviewSelected(i.slot,i.id);const b=jjPreviewButton(selected?'미리보기 해제':'미리보기',()=>jjPreviewToggle(i),selected);row.append(b,old);old.classList.add('primary');});root.classList.toggle('hidden',jjPage==='shop'&&jjShopTab==='limited');};
 // Keep the visible outfit unchanged until all existing equip requests have settled.
 let jjClosetResetBusy=false;
 async function jjResetCloset(){
