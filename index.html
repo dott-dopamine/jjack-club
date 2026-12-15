@@ -1917,8 +1917,60 @@ function fetchEquippedMemberArt(look=economyEquipped,revalidate=false){
  }));
 }
 async function fetchShopBackgroundArt(){return fetchMemberArt();}
+// Batch catalog artwork, preserving session-scoped cache and individual request deduplication.
+async function fetchMemberArtBatch(ids,my,t){
+ const scope=memberArtScope(),active=()=>my===memberEpoch&&t===memberToken;
+ const own=[],existing=[];
+ for(const id of ids){
+  if(memberArtResolved.has(id))continue;
+  const key=my+':'+id,prior=memberArtRequests.get(key);
+  if(prior)existing.push(prior);else own.push(id);
+ }
+ if(!own.length){await Promise.allSettled(existing);return}
+ const loaded=new Map(),failed=new Set();
+ const work=(async()=>{
+  await Promise.all(own.map(async id=>{const cached=await readMemberArtCache(scope,id);if(cached)loaded.set(id,cached.art)}));
+  if(!active())return;
+  const missing=own.filter(id=>!loaded.has(id));
+  if(missing.length){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+   let allowFallback=true;
+   try{
+    const r=await fetch(BASE+'/functions/v1/jjack-art-member-batch',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({token:t,items:missing}),cache:'no-store',signal:controller.signal});
+    const d=await r.json().catch(()=>({}));
+    if(r.status===401||d.code==='closed'){allowFallback=false;}
+    if(r.ok&&d.ok&&d.art&&typeof d.art==='object'){
+     for(const id of missing)if(Object.hasOwn(d.art,id)&&(d.art[id]===null||safeArt(d.art[id])))loaded.set(id,d.art[id]);
+    }
+   }catch{}finally{clearTimeout(timer)}
+   // Preserve existing single-item compatibility only for failed/missing batch results.
+   const retry=missing.filter(id=>!loaded.has(id));
+   if(allowFallback&&active())for(let i=0;i<retry.length;i+=4){
+    if(!active())break;
+    await Promise.all(retry.slice(i,i+4).map(async id=>{
+     const ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),12000);
+     try{const {d}=await fetchJjackArt({action:'member',item:id,token:t},{apikey:KEY,'Content-Type':'application/json'},ctrl.signal);
+      if(d.ok&&(d.art===null||safeArt(d.art)))loaded.set(id,d.art);
+     }catch{}finally{clearTimeout(tm)}
+    }));
+   }
+  }
+  if(!active())return;
+  // Commit state and repaint the batch together, never once per network response.
+  for(const id of own){
+   if(!loaded.has(id)){failed.add(id);memberArtFailed.add(id);continue}
+   const art=loaded.get(id);
+   if(safeArt(art))artOverrides.set(id,art);else artOverrides.delete(id);
+   memberArtResolved.add(id);memberArtFailed.delete(id);
+   if(missing.includes(id))writeMemberArtCache(scope,id,art);
+   if(id===economyEquipped.bg)storeMemberBg(id,art);
+  }
+  for(const id of own){refreshMemberArtCard(id);if(id===economyEquipped.bg||economyItems.some(i=>i.id===id&&i.slot==='bg'))refreshMemberBackground(id)}
+ })();
+ for(const id of own){const key=my+':'+id,job=work.then(()=>active()&&loaded.has(id),()=>false);memberArtRequests.set(key,job);job.finally(()=>{if(memberArtRequests.get(key)===job)memberArtRequests.delete(key)})}
+ await Promise.allSettled([work,...existing]);
+}
 function fetchMemberArt(){
- // Honor rankings render their own batched art; never start hidden catalog requests there.
  if(!memberToken||!economyItems.length||jjPage==='rank')return Promise.resolve([]);
  const my=memberEpoch,t=memberToken;
  if(memberCatalogArtJob?.epoch===my)return memberCatalogArtJob.promise;
@@ -1926,15 +1978,14 @@ function fetchMemberArt(){
  const next=()=>{
   const visible=['shop','closet'].includes(jjPage)?jjEconomyRows().filter(i=>jjCategory==='all'||i.slot===jjCategory):[];
   const eligible=economyItems.filter(i=>i.available||i.special||economyOwned.includes(i.id));
-  return [...visible,...eligible].find(i=>workshopArtItem(i)&&!memberArtResolved.has(i.id)&&!attempted.has(i.id));
+  const ids=[...new Set([...visible,...eligible].filter(i=>workshopArtItem(i)&&!memberArtResolved.has(i.id)&&!attempted.has(i.id)).map(i=>i.id))].slice(0,8);
+  for(const id of ids)attempted.add(id);return ids;
  };
- const job={epoch:my,promise:null};
- memberCatalogArtJob=job;
- job.promise=Promise.all(Array.from({length:4},async()=>{
+ const job={epoch:my,promise:null};memberCatalogArtJob=job;
+ job.promise=Promise.all(Array.from({length:2},async()=>{
   while(my===memberEpoch&&t===memberToken&&jjPage!=='rank'){
-   const item=next();if(!item)return;
-   attempted.add(item.id);
-   await fetchMemberArtItem(item.id);
+   const ids=next();if(!ids.length)return;
+   await fetchMemberArtBatch(ids,my,t);
   }
  })).then(async()=>{
   if(my===memberEpoch&&t===memberToken&&['shop','closet'].includes(jjPage)){
