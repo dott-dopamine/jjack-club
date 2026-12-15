@@ -1,0 +1,22 @@
+name: Shop fitting room regression
+on:
+  push:
+    paths:
+      - 'index.html'
+      - 'tests/shop-fitting-browser.cjs'
+      - '.github/workflows/shop-fitting-room.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/shop-fitting-browser.cjs
