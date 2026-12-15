@@ -1,0 +1,8 @@
+# V3 backup-before-save — 2026-12-16 KST
+
+- Applied migration jjack_art_v3_backup_before_save. Compact save refuses to write unless each reference has matching verified backup registry and matching backup object metadata, checked within seven days. Existing legacy save and production read paths remain unchanged.
+- Separate jjack-art-write-v3 v3 deployed. For each image, immutable upload and full primary readback verification, then immutable backup upload and full backup readback byte/hash verification, then service-only owner-checked registration, before rollback-only save/publish/history test. Still requires test_only; no default compact writes.
+- Rolled-back DB QA: valid dual backup accepted, stale verification blocked actual compact save with backup_required and no item art row, missing backup rejected, unauthorized registry rejected; rollback test save succeeded. 36 designs, 122 history rows, 74 primary and 74 backup verified, mushroom art/history both zero.
+- New guard and registry RPC not executable by anon/authenticated, service_role only. No original removal. Frontend unchanged. New owner-authenticated HTTP dual-copy pilot and real-device UI checks remain pending; previous owner pilot was v2, not v3.
+- External archive retention still pending: download art-v3-6b3d86517f3e992f595096d7c92247186a2d95f990adfbdb09fb06958991499b.tar.gz from private jjack-art-export-private bucket via owner dashboard. Same-project backup is not protection against entire project loss.
+- Next gates: verify v3 owner pilot and independent retention, controlled persistent compact save/read/publish/history QA before enabling default new-art writes. Historic 503 cause remains unconfirmed; no existing data deletion or actual DB compaction.
