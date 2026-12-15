@@ -86,6 +86,19 @@ new MutationObserver(()=>{if(!owner()&&!dlg.classList.contains('hidden'))close()
   root.replaceChildren();
   const winners=Array.isArray(d.winners)?d.winners:[],rules=Array.isArray(d.rules)?d.rules:[],holders=Array.isArray(d.holders)?d.holders:[],preview=Array.isArray(d.preview)?d.preview:[],history=Array.isArray(d.history)?d.history:[],archives=Array.isArray(d.archives)?d.archives:[];
   const summary=el('p',(d.enabled?'자동 지급 사용 중':'자동 지급 잠금 상태')+' · 연결 상품 '+rules.length+'건 · 착용권 '+holders.length+'건','small');root.append(summary);
+  const run=d.automation;
+  if(run){
+   const labelsRun={not_run:'실행 전',disabled:'지급 잠금 · 변경 없음',busy:'다른 작업 진행 중',complete:'정상 처리',failed:'실패 · 다음 주기 재시도'};
+   const outcome=run.last_result||{},count=Number(run.consecutive_failures)||0,stamp=Date.parse(run.last_run_at),stale=Number.isFinite(stamp)&&Date.now()-stamp>12*60*1000;
+   block(root,'자동 실행 상태 (5분 간격)',[
+    '최근 실행 · '+date(run.last_run_at)+' · '+(labelsRun[outcome.status]||'확인 필요'),
+    '최근 정상 처리 · '+date(run.last_success_at),
+    '연속 실패 '+count+'회'+(run.last_failure_at?' · 마지막 실패 '+date(run.last_failure_at):''),
+    ...(outcome.status==='complete'?['지급 '+(outcome.granted||0)+'건 · 회수 '+(outcome.revoked||0)+'건 · 착용 해제 '+(outcome.unequipped||0)+'건']:[]),
+    ...(count>0&&run.last_error_code?['오류 코드 · '+run.last_error_code]:[]),
+    ...(stale?['최근 12분 동안 실행 기록이 없어요. 서버 스케줄 확인이 필요해요.']:[])
+   ],'자동 실행 기록 없음');
+  }
   const grid=el('div',undefined,'jj-ha-grid');
   for(const p of ['monthly','all']){const rows=Object.keys(labels).map(k=>{const group=winners.filter(w=>w.period===p&&w.category===k);return labels[k]+' · '+(group.length?group.map(w=>w.nickname+' ('+w.score+'점)').join(', '):'수상자 없음');});block(grid,periods[p]+' 실시간 1위',rows,'수상자 없음');}root.append(grid);
   block(root,'명예 상품 연결 상태',rules.map(r=>periods[r.period]+' · '+labels[r.category]+' · '+r.name+' · '+(r.enabled?'연결 활성':'연결 비활성')+' · '+(r.design_ready?'공개 디자인 확인':'디자인 확인 필요')),'아직 연결된 명예 상품이 없어요.');
