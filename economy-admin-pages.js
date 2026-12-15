@@ -271,3 +271,60 @@ html:has(body.jj-owner[data-jj-owner-page="honor"]){overflow-anchor:none}
  new MutationObserver(()=>{if(!owner()){close();resetCache();}else warm();}).observe(dashboard,{attributes:true,attributeFilter:['class']});
  jjUpdateNav();warm();
 })();
+
+
+/* Workshop V3 controlled rollout: explicit first save for newly created items only.
+   Existing workshop/legacy save and all member interfaces remain unchanged. */
+(()=>{
+ const panel=$('art-v3-pilot'),normal=$('art-save');
+ if(!panel||!normal||document.getElementById('art-v3-save-new'))return;
+ const button=document.createElement('button');button.id='art-v3-save-new';button.type='button';button.className='outline';button.textContent='신규 상품 V3 임시 저장';button.hidden=true;
+ button.style.cssText='display:none;max-width:100%;min-height:44px;white-space:normal';
+ const note=document.createElement('p');note.className='small';note.textContent='신규 등록 상품에만 실제 V3 임시 저장을 허용해요. 판매 상태는 바뀌지 않아요.';note.hidden=true;note.style.display='none';
+ panel.append(note,button);
+ let state=null;
+ const current=()=>state&&state.g===artGeneration&&state.id===artItem?.id;
+ const eligible=()=>!!(current()&&state.eligible);
+ const compact=()=>!!(current()&&state.compact);
+ function sync(){
+  const show=!artDemo&&artLoaded&&eligible()&&!compact()&&artRevision===0&&!artItem?.sale_approved&&!artItem?.draft&&!artItem?.published;
+  for(const node of [button,note]){node.hidden=!show;node.style.display=show?'':'none'}
+  button.disabled=!show||artBusy||!safeArt(artDraft);
+ }
+ const previousApi=artApi;
+ artApi=async function(action,extra={}){
+  const g=artGeneration,id=extra.item;
+  const d=await previousApi(action,extra);
+  if(g===artGeneration&&id===artItem?.id){
+   if(action==='get')state={g,id,eligible:d.storage_v3_eligible===true,compact:d.storage_v3_current===true};
+   else if(action==='save'&&current()&&!compact())state.eligible=false;
+  }
+  return d;
+ };
+ async function saveV3(first){
+  if(artDemo||artBusy||!artLoaded||!artItem||!safeArt(artDraft)||(!compact()&&!(first&&eligible()&&artRevision===0&&!artItem.sale_approved&&!artItem.draft&&!artItem.published)))return;
+  const g=artGeneration,id=artItem.id,revision=artRevision,copy=cloneArt(artDraft);
+  artBusy=true;redrawArt();msgArt('이미지 원본 및 백업 검증 중…');
+  try{
+   const auth=await ensureOwnerToken();
+   if(g!==artGeneration)return;
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
+   let r,d;
+   try{
+    r=await fetch(BASE+'/functions/v1/jjack-art-write-v3',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+auth,'Content-Type':'application/json'},body:JSON.stringify({action:'save',storage_v3_write:true,test_only:false,commit_new:true,item:id,payload:copy,revision}),cache:'no-store',signal:controller.signal});
+    d=await r.json().catch(()=>({}));
+   }finally{clearTimeout(timer)}
+   const trace=typeof d.request_id==='string'&&/^[a-f0-9-]{36}$/.test(d.request_id)?' · 확인번호 '+d.request_id:'';
+   if(!r.ok||d.ok!==true||d.storage_v3!==true||d.revision!==revision+1)throw Error((({v3_not_eligible:'V3 저장 대상이 아니거나 상품 상태가 변경됐어요. 다시 불러와 주세요.',backup_required:'백업 검증 실패로 저장하지 않았어요.',conflict:'상품이 변경됐어요. 다시 불러와 주세요.',save_outcome_unknown:'저장 결과가 불확실해요. 다시 불러와 확인해 주세요.',invalid_art:'이미지 또는 좌표를 확인해 주세요.',legacy_item:'기존 저장 상품은 V3 전환 대상이 아니에요.'})[d.code]||(r.status===401?'관리자 로그인을 확인해 주세요.':'V3 저장 결과를 확인하지 못했어요. 다시 불러와 주세요.'))+trace);
+   if(g!==artGeneration)return;
+   state={g,id,eligible:true,compact:true};artRevision=d.revision;artSaved=copy;artItem.draft=true;fillArtSelect();artHistoryReset();
+   msgArt('V3 임시 저장 완료 · 이미지 이중 백업 확인 · 판매 상태 유지');
+  }catch(e){if(g===artGeneration)msgArt(e?.name==='AbortError'?'저장 응답 시간이 초과됐어요. 다시 저장하기 전에 상품을 불러와 주세요.':e.message||'V3 저장 실패. 기존 방식으로 자동 전환하지 않아요.')}
+  finally{if(g===artGeneration){artBusy=false;redrawArt()}}
+ }
+ const previousSave=normal.onclick;
+ normal.onclick=function(e){if(compact())return saveV3(false);return previousSave?.call(this,e)};
+ button.onclick=()=>{if(!button.disabled&&eligible()&&confirm('이 신규 상품을 실제 V3 방식으로 임시 저장할까요? 이미지 원본과 백업을 확인하며 판매 상태는 유지합니다.'))return saveV3(true)};
+ const previousRedraw=redrawArt;redrawArt=function(){previousRedraw();sync()};
+ sync();
+})();
