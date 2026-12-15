@@ -16,7 +16,7 @@ Deno.serve(async(req:Request)=>{
    const r=await fetch(base+"/rest/v1/rpc/"+name,{method:"POST",headers:{...auth,"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
    if(!r.ok)throw Error(r.status===403||r.status===401?"forbidden":"rpc_failed");return r.json();
   };
-  const live=await rpc("jjack_art_backup_manifest",{p_token:token});
+  await rpc("jjack_art_backup_manifest_text",{p_token:token});
   const body=await req.json(),path=body?.path;
   if(typeof path!=="string"||!/^art-v3-[a-f0-9]{64}\.tar\.gz$/.test(path))return reply({ok:false,code:"invalid"},400);
   stage="archive_download";
@@ -41,7 +41,7 @@ Deno.serve(async(req:Request)=>{
    entries.set(name,tar.subarray(off,off+size));off+=Math.ceil(size/512)*512;
   }
   if(!terminated||!entries.has("manifest.json")||!entries.has("README.txt"))throw Error("tar_incomplete");
-  const m=JSON.parse(decoder.decode(entries.get("manifest.json")));
+  const rawManifest=decoder.decode(entries.get("manifest.json"));const m=JSON.parse(rawManifest);
   if(m.format!=="jjack-art-backup-v3"||!Array.isArray(m.files)||!Array.isArray(m.current)||!Array.isArray(m.history)||m.files.length>500||entries.size!==m.files.length+2)throw Error("manifest_invalid");
   stage="file_verify";
   const images=new Map<string,string>();
@@ -58,23 +58,21 @@ Deno.serve(async(req:Request)=>{
   let batch:any[]=[],keys=new Set<string>(),size=0,checked=0,original=0,compact=0;
   const flush=async()=>{
    if(!batch.length)return;
-   const result=await rpc("jjack_art_backup_verify_batch",{p_token:token,p_refs:batch,p_images:Object.fromEntries([...keys].map(k=>[k,images.get(k)]))});
+   const result=await rpc("jjack_art_backup_verify_text_batch",{p_token:token,p_manifest:rawManifest,p_indices:batch,p_images:Object.fromEntries([...keys].map(k=>[k,images.get(k)]))});
    if(!result.ok||result.checked!==batch.length)throw Error("restore_count");
    checked+=result.checked;original+=result.original_bytes;compact+=result.compact_bytes;batch=[];keys=new Set();size=0;
   };
-  for(const ref of refs){
+  for(const [index,ref] of refs.entries()){
    if(ref.version!==3||!ref.files||typeof ref.files!=="object"||Array.isArray(ref.files)||Object.keys(ref.files).length>2)throw Error("ref_invalid");
    const paths=Object.keys(ref.files);
    if(paths.some(p=>!images.has(p)))throw Error("ref_missing");
    const extra=paths.filter(p=>!keys.has(p)).reduce((n,p)=>n+images.get(p)!.length+100,0);
    if(batch.length>=12||size+extra>1400000)await flush();
    for(const p of paths)if(!keys.has(p)){keys.add(p);size+=images.get(p)!.length+100}
-   batch.push(ref);
+   batch.push(index);
   }
   await flush();
-  // Canonical comparison avoids JSON property ordering and manifest timestamp differences.
-  const canonical=(v:any):string=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canonical).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";
-  const same=["files","current","history"].every(k=>canonical(m[k])===canonical(live[k]));
+  const same=await rpc("jjack_art_backup_compare_text",{p_token:token,p_manifest:rawManifest});
   return reply({ok:true,files:images.size,current:m.current.length,history:m.history.length,references:checked,original_bytes:original,reference_bytes:compact,matches_current_manifest:same,archive_bytes:compressed.length,sha256:path.slice(7,71)});
  }catch(e){return reply({ok:false,stage,code:e instanceof Error?e.message:"unknown"},e instanceof Error&&e.message==="forbidden"?403:503)}
 });
