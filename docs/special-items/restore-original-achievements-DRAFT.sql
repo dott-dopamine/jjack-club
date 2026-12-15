@@ -5,7 +5,8 @@
 -- Existing grant_special_achievements must be verified to require target > 0
 -- AND progress >= target before applying. NULL targets fail closed.
 -- DOT.T source confirmed in docs/admin-homonym-registration.sql; verify live schema.
--- completed-yaku-catalog metric is still unverified.
+-- Existing server records UI maps category='yaku' to 족보·행동. Draft uses that
+-- entire category and its existing completed_at status; verify intended scope/live rows.
 -- Collection uses the existing purchased-product mission definition (non-special,
 -- positive price, distinct item IDs); verify this is the intended 50-item scope.
 BEGIN;
@@ -25,7 +26,12 @@ LANGUAGE sql STABLE SET search_path TO '' AS $function$
                 <= (now() AT TIME ZONE 'Asia/Seoul')::date
         ) THEN 1::bigint ELSE 0::bigint END
  UNION ALL
- SELECT 'sparrow_doctor_cap','족보 도감 완성',NULL::integer,NULL::bigint
+ SELECT 'sparrow_doctor_cap','족보 도감 완성',count(*)::integer,
+        count(*) FILTER (WHERE p.completed_at IS NOT NULL)
+ FROM jjack_private.mission_catalog m
+ LEFT JOIN jjack_private.mission_progress p
+   ON p.account_id=p_account AND p.mission_id=m.mission_id
+ WHERE m.category='yaku'
  UNION ALL
  SELECT 'rainbow_crystal_wings','상품 50종 수집',50,
         least(50::bigint,(SELECT count(DISTINCT i.item_id)
@@ -70,11 +76,12 @@ COMMIT;
 -- Before production execution: inspect current function ACL/body, callers, and
 -- special_online_count (normal online completion, excluding practice/cancel).
 -- Run rollback-only boundary tests for 9/10, 49/50, 299/300, duplicate prevention,
--- and ensure unresolved rules cannot grant. Check sufficient collectible catalog
+-- and ensure an empty yaku catalog (target=0) cannot grant. Check sufficient collectible catalog
 -- supply and agree on counting policy before opening wings.
 -- Audit previously granted copies separately; never delete or revoke automatically.
 -- Verify the anniversary source against live data, including before/on/after anniversary,
 -- leap day (calendar-year interval yields Feb 28), missing dates, same-name members,
--- test accounts, and duplicate prevention. Implement verified yaku catalog completion
--- before enabling that award; never substitute other gameplay milestones.
+-- test accounts, and duplicate prevention. Verify yaku category scope and tests for
+-- missing progress, all completed, and empty catalog; reward claims not required.
+-- Never substitute other gameplay milestones.
 -- No automatic backfill in this draft.
