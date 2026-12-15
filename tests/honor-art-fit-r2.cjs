@@ -24,7 +24,7 @@ const revisions=await page.evaluate(async({src,old})=>{
   const i=(y*400+x)*4,r=bp[i],g=bp[i+1],b=bp[i+2],a=bp[i+3];
   if(!a)continue;
   const brown=smooth(116,155,r)*(1-smooth(169,191,g))*smooth(15,33,r-g)*smooth(8,22,g-b)*(1-smooth(229,242,r));
-  const head=brown*(1-smooth(157,174,y));
+  const head=brown*(1-smooth(143,155,y));
   const wing=brown*smooth(210,224,y)*(1-smooth(309,323,y))*Math.max(1-smooth(105,130,x),smooth(270,295,x));
   const cream=smooth(185,218,r)*smooth(145,179,g)*smooth(105,141,b)*(1-smooth(50,72,r-g));
   const belly=cream*smooth(238,251,y)*(1-smooth(344,355,y))*smooth(82,98,x)*(1-smooth(302,318,x));
@@ -75,7 +75,7 @@ for(const w of [320,360,375,390,412,430,768,1024,1440,1920]){
   return {count:boxes.length,fit:boxes.every(x=>x.fit),overflow:root.scrollWidth-root.clientWidth,boxes};
  },{arts,looks,w});
  assert.equal(info.count,6);assert.equal(info.fit,true);assert.ok(info.overflow<=1);console.log('HONOR_R2_VIEW '+w+' '+JSON.stringify(info));
- if(w===390||w===1440){const shot=await page.locator('#honor-r2').screenshot({type:'jpeg',quality:91});console.log('HONOR_R2_SCREEN_'+w+' '+shot.toString('base64'))}
+ if(w===390||w===1440){for(let i=0;i<looks.length;i++){const shot=await page.locator('#honor-r2 .jj-portrait-card').nth(i).screenshot({type:'jpeg',quality:87});console.log('HONOR_R2_SCREEN_'+w+'_'+i+' '+shot.toString('base64'))}}
 }
 // Output bounded base64 chunks for exact transfer from test, only generated art.
 for(const row of revisions.rows){const data=Buffer.from(JSON.stringify(row),'utf8').toString('base64');const parts=data.match(/.{1,16000}/g);for(let i=0;i<parts.length;i++)console.log('HONOR_R2_PAYLOAD '+row.id+' '+(i+1)+'/'+parts.length+' '+parts[i]);}
