@@ -65,14 +65,15 @@ const b=node('button',undefined,'jj-owner-tool');b.type='button';b.dataset.jjPag
 new MutationObserver(()=>{if(!owner()&&!dlg.classList.contains('hidden'))close()}).observe($('dashboard'),{attributes:true,attributeFilter:['class']});jjUpdateNav();
 })();
 
-/* Owner-only Honor Tree read-only administration. No activation or rule writes. */
+/* Owner-only honor rule preparation. Live payout remains locked. */
 (()=>{
  const dashboard=$('dashboard'), panel=document.createElement('details');
  panel.id='jj-honor-admin';panel.className='notice';
- panel.innerHTML='<summary>🌳 명예의 나무 관리</summary><div class="jj-ha-tools"><span data-ha="status" role="status" aria-live="polite">펼치면 최신 서버 정보를 확인해요.</span><button type="button" class="outline" data-ha="reload">새로고침</button></div><p class="small">조회 전용 · 디자인 승인 및 최종 검수 전에는 자동 지급을 시작하지 않습니다.</p><div data-ha="body"></div>';
+ panel.innerHTML='<summary>🌳 명예의 나무 관리</summary><div class="jj-ha-tools"><span data-ha="status" role="status" aria-live="polite">펼치면 최신 서버 정보를 확인해요.</span><button type="button" class="outline" data-ha="reload">새로고침</button></div><p class="small">명예 상품 연결 및 승인 · 최종 검수 전에는 자동 지급을 시작하지 않습니다.</p><div data-ha="body"></div>';
  dashboard.insertBefore(panel,$('dash-msg'));
  const style=document.createElement('style');
  style.textContent='#jj-honor-admin{margin:12px 0;min-width:0;max-width:100%;overflow-wrap:anywhere}#jj-honor-admin summary{cursor:pointer;font-weight:700;padding:8px 0}#jj-honor-admin .jj-ha-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}#jj-honor-admin button{min-height:44px}#jj-honor-admin .jj-ha-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}#jj-honor-admin .jj-ha-block{min-width:0;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:10px;margin:8px 0}#jj-honor-admin .jj-ha-block h3{font-size:15px;margin:0 0 6px}#jj-honor-admin .jj-ha-line{padding:5px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.45;overflow-wrap:anywhere}#jj-honor-admin .jj-ha-scroll{max-height:320px;overflow:auto;overscroll-behavior:contain}#jj-honor-admin .jj-ha-filter{width:100%;max-width:240px;font-size:16px;margin:6px 0;min-height:44px}@media(max-width:600px){#jj-honor-admin .jj-ha-grid{grid-template-columns:minmax(0,1fr)}#jj-honor-admin .jj-ha-block{padding:8px}}';
+ style.textContent+='#jj-honor-admin .jj-ha-rule-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}#jj-honor-admin .jj-ha-rule-grid label{display:block;min-width:0;margin:0;font-size:13px}#jj-honor-admin .jj-ha-rule-grid select{width:100%;min-width:0;max-width:100%;min-height:44px;font-size:16px;margin-top:4px}#jj-honor-admin .jj-ha-tools button{white-space:normal;max-width:100%}@media(max-width:600px){#jj-honor-admin .jj-ha-rule-grid{grid-template-columns:minmax(0,1fr)}}';
  document.head.append(style);
  const at=k=>panel.querySelector('[data-ha="'+k+'"]'),root=at('body');
  const labels={overall:'종합왕',wins:'승리왕',score:'화료왕',play:'꾸준함',missions:'도감왕',collection:'수집왕'}, periods={monthly:'월간',all:'역대'}, actions={grant:'지급',keep:'유지',revoke:'회수'};
@@ -101,7 +102,32 @@ new MutationObserver(()=>{if(!owner()&&!dlg.classList.contains('hidden'))close()
   }
   const grid=el('div',undefined,'jj-ha-grid');
   for(const p of ['monthly','all']){const rows=Object.keys(labels).map(k=>{const group=winners.filter(w=>w.period===p&&w.category===k);return labels[k]+' · '+(group.length?group.map(w=>w.nickname+' ('+w.score+'점)').join(', '):'수상자 없음');});block(grid,periods[p]+' 실시간 1위',rows,'수상자 없음');}root.append(grid);
-  block(root,'명예 상품 연결 상태',rules.map(r=>periods[r.period]+' · '+labels[r.category]+' · '+r.name+' · '+(r.enabled?'연결 활성':'연결 비활성')+' · '+(r.design_ready?'공개 디자인 확인':'디자인 확인 필요')),'아직 연결된 명예 상품이 없어요.');
+  block(root,'명예 상품 연결 상태',rules.map(r=>periods[r.period]+' · '+labels[r.category]+' · '+r.name+' · '+(r.enabled?'연결 승인':'연결 비활성')+' · '+(r.design_ready?'승인 디자인 일치':'승인 필요')+(r.approved_at?' · '+date(r.approved_at):'')),'아직 연결된 명예 상품이 없어요.');
+  const candidates=Array.isArray(d.candidates)?d.candidates:[];
+  const editor=el('section',undefined,'jj-ha-block');editor.append(el('h3','명예 상품 연결 및 승인'));
+  editor.append(el('p','작업실에서 디자인을 공개한 무료 특별 상품만 연결 승인할 수 있어요. 명예 상품은 판매하지 않으며, 연결 승인은 자동 지급을 시작하지 않습니다.','small'));
+  root.append(editor);
+  if(d.enabled){editor.append(el('p','실제 지급 운영 중에는 연결 변경이 잠겨 있어요.','small'));}
+  else if(!candidates.length){editor.append(el('p','연결 가능한 명예 상품이 아직 없어요. 작업실에 명예 전용 상품을 등록하면 이곳에 표시됩니다. 새내기 참새 배지는 제외됩니다.','small'));}
+  else{
+   const form=el('div',undefined,'jj-ha-rule-grid');
+   function field(label,values){const wrap=el('label',label),sel=el('select');sel.setAttribute('aria-label',label);for(const [value,title] of values){const opt=el('option',title);opt.value=value;sel.append(opt);}wrap.append(sel);form.append(wrap);return sel;}
+   const period=field('순위 기간',Object.entries(periods)),category=field('부문',Object.entries(labels)),item=field('명예 상품',candidates.map(c=>[c.item_id,c.name]));
+   const detail=el('p','','small'),buttons=el('div',undefined,'jj-ha-tools'),approve=el('button','연결 승인','primary'),disable=el('button','미승인 상태 저장','outline');approve.type=disable.type='button';
+   buttons.append(approve,disable);editor.append(form,detail,buttons);
+   let saving=false;
+   function selected(){return {candidate:candidates.find(c=>c.item_id===item.value),rule:rules.find(r=>r.period===period.value&&r.category===category.value&&r.item_id===item.value)};}
+   function sync(){const {candidate:c,rule:r}=selected();detail.textContent=(r?(r.enabled?'연결 승인됨':'미승인 연결'):'미연결')+' · '+(c?.has_draft?'작업실 미공개 수정 있음':c?.art_hash?'공개 디자인 확인됨':'공개 디자인 필요')+(r?.enabled&&!r.design_ready?' · 재승인 필요':'');approve.disabled=saving||!c?.art_hash||c?.has_draft||!!(r?.enabled&&r.design_ready);disable.disabled=saving||!c||!!(r&&!r.enabled);disable.textContent=r?.enabled?'연결 승인 취소':'미승인 상태 저장';for(const sel of [period,category,item])sel.disabled=saving;}
+   async function save(enabled){const {candidate:c,rule:r}=selected();if(saving||!c||!owner()||!panel.open||d.enabled)return;
+    if(!confirm(periods[period.value]+' · '+labels[category.value]+' · '+c.name+'\n'+(enabled?'작업실에 공개된 디자인을 확인하고 명예 착용권 연결을 승인할까요?':'미승인 상태로 저장할까요?')+'\n실제 지급은 계속 잠겨 있어요.'))return;
+    const payload={action:'save_rule',period:period.value,category:category.value,item_id:c.item_id,enabled,expected:r?{enabled:r.enabled,approved_art_hash:r.approved_art_hash??null}:null,art_hash:enabled?c.art_hash:null};
+    const g=generation;saving=true;sync();at('reload').disabled=true;at('status').textContent='연결 상태 저장 중…';
+    try{const auth=await ensureOwnerToken();if(g!==generation||!owner()||!panel.open)return;const res=await fetch(BASE+'/functions/v1/jjack-honor-admin',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+auth,'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',signal:AbortSignal.timeout(15000)});const out=await res.json();if(g!==generation||!owner()||!panel.open)return;if(!res.ok||!out.ok){const messages={design_required:'공개 디자인이 변경됐거나 승인할 수 없어요. 새로고침 후 작업실을 확인해 주세요.',conflict:'다른 곳에서 연결이 변경됐어요. 새로고침해 주세요.',busy:'서버 작업 중이에요. 잠시 후 다시 시도해 주세요.',live_locked:'자동 지급 운영 중에는 연결을 바꿀 수 없어요.',invalid_item:'명예 상품으로 연결할 수 없어요.'};throw new Error(messages[out.code]||'연결을 저장하지 못했어요.');}await load();}
+    catch(err){if(g===generation&&owner()&&panel.open)at('status').textContent=err.message||'저장 결과 확인을 위해 새로고침해 주세요.';}finally{if(g===generation){saving=false;sync();at('reload').disabled=false;}}}
+   period.onchange=category.onchange=item.onchange=sync;approve.onclick=()=>save(true);disable.onclick=()=>save(false);sync();
+  }
+  const ruleHistory=Array.isArray(d.rule_history)?d.rule_history:[];
+  block(root,'최근 연결 승인 변경 (최대 50건)',ruleHistory.map(h=>{const x=h.detail||{};return date(h.created_at)+' · '+(periods[x.period]||x.period)+' · '+(labels[x.category]||x.category)+' · '+(candidates.find(c=>c.item_id===x.item_id)?.name||x.item_id)+' · '+(x.after?.enabled?'연결 승인':'미승인');}),'연결 변경 기록이 없어요.');
   block(root,'현재 착용권 보유자',holders.map(h=>h.nickname+' · '+h.name+' · '+(h.equipped?'착용 중':'미착용')+' · '+date(h.granted_at)),'현재 지급된 명예 아이템이 없어요.');
   block(root,'다음 지급·회수 예정',preview.map(x=>actions[x.transition]+' · '+x.nickname+' · '+x.name),'현재 예정된 변경이 없어요.');
   const log=el('section',undefined,'jj-ha-block');log.append(el('h3','최근 지급·회수 이력 (최대 100건)'));const filter=el('select',undefined,'jj-ha-filter');filter.setAttribute('aria-label','명예 지급 회수 이력 필터');for(const [v,t] of [['all','전체 이력'],['grant','지급'],['revoke','회수']]){const opt=el('option',t);opt.value=v;filter.append(opt);}const list=el('div',undefined,'jj-ha-scroll');function logs(){list.replaceChildren();for(const h of history.filter(x=>filter.value==='all'||x.action===filter.value))list.append(el('div',date(h.created_at)+' · '+actions[h.action]+' · '+h.nickname+' · '+h.name+(h.unequipped?' · 착용 해제':'')+(h.permanent_owned?' · 영구 소장 유지':''),'jj-ha-line'));if(!list.childElementCount)list.append(el('p','해당 이력이 없어요.','small'));}filter.onchange=logs;log.append(filter,list);root.append(log);logs();
