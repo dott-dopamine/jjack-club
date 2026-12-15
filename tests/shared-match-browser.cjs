@@ -31,11 +31,11 @@ async function checkResponseLayout(page,label){
 }
 // Measure every seat, not just the self card, through draw/select/discard.
 async function checkHandLayout(page,label){
- const measure=()=>page.evaluate(()=>{const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10)};const h=document.getElementById('engine-hand');return {hand:rect(h),table:rect(document.querySelector('.jj-match-table')),status:rect(document.getElementById('engine-status')),seats:[...document.querySelectorAll('#engine-players .engine-person')].map(rect),tiles:[...h.querySelectorAll('.engine-pick')].map(rect),scroll:h.scrollHeight,client:h.clientHeight};});
- const fixed=(a,b,phase)=>{for(const k of ['hand','table','status'])for(let i=0;i<4;i++)assert.ok(Math.abs(a[k][i]-b[k][i])<=1,label+' '+phase+' '+k+' moved '+JSON.stringify({a,b}));for(let n=0;n<a.seats.length;n++)for(let i=0;i<4;i++)assert.ok(Math.abs(a.seats[n][i]-b.seats[n][i])<=1,label+' '+phase+' seat '+n+' moved '+JSON.stringify({a,b}));};
+ const measure=()=>page.evaluate(()=>{const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10)};const h=document.getElementById('engine-hand');return {hand:rect(h),table:rect(document.querySelector('.jj-match-table')),status:rect(document.getElementById('engine-status')),middle:rect(document.querySelector('.jj-match-center>.engine-middle')),last:rect(document.querySelector('#engine-last>span:last-child')),seats:[...document.querySelectorAll('#engine-players .engine-person')].map(rect),tiles:[...h.querySelectorAll('.engine-pick')].map(rect),scroll:h.scrollHeight,client:h.clientHeight};});
+ const fixed=(a,b,phase)=>{for(const k of ['hand','table','status','middle','last'])for(let i=0;i<4;i++)assert.ok(Math.abs(a[k][i]-b[k][i])<=1,label+' '+phase+' '+k+' moved '+JSON.stringify({a,b}));for(let n=0;n<a.seats.length;n++)for(let i=0;i<4;i++)assert.ok(Math.abs(a.seats[n][i]-b.seats[n][i])<=1,label+' '+phase+' seat '+n+' moved '+JSON.stringify({a,b}));};
  const original=await page.evaluate(()=>structuredClone(jjViewMatch()));
  const drawId=await page.evaluate(()=>{const g=jjViewMatch();return Array.from({length:48},(_,i)=>i).find(i=>!g.hand.some(t=>t.id===i)&&i!==g.dora.id)});
- const set=async phase=>page.evaluate(({g,drawId,phase})=>{const next=structuredClone(g);if(phase==='discard'){next.phase='discard';next.drawn=drawId;next.hand.push({id:drawId});next.players.find(p=>p.seat===next.self).count++;next.wall_count--;}else if(phase==='after'){next.phase='response';next.can_pass=false;next.last={id:drawId,seat:next.self};next.players.find(p=>p.seat===next.self).discards.push({id:drawId});next.wall_count--;}if(jjPracticeState){jjPracticeState=next;jjPracticeSelected=null;}else{liveMatch=next;liveSelected=null;}renderMatchView();},{g:original,drawId,phase});
+ const set=async (phase,lastId=drawId)=>page.evaluate(({g,drawId,phase,lastId})=>{const next=structuredClone(g);if(phase==='discard'){next.phase='discard';next.drawn=drawId;next.hand.push({id:drawId});next.players.find(p=>p.seat===next.self).count++;next.wall_count--;}else if(phase==='after'){next.phase='response';next.can_pass=false;next.last={id:lastId,seat:next.self};next.players.find(p=>p.seat===next.self).discards.push({id:lastId});next.wall_count--;}if(jjPracticeState){jjPracticeState=next;jjPracticeSelected=null;}else{liveMatch=next;liveSelected=null;}renderMatchView();},{g:original,drawId,phase,lastId});
  await set('draw');const before=await measure();
  await set('discard');const drawn=await measure();fixed(before,drawn,'draw');
  const picks=page.locator('#engine-hand .engine-pick');
@@ -49,7 +49,7 @@ async function checkHandLayout(page,label){
   for(let j=0;j<drawn.tiles.length;j++)if(j!==index)for(let i=0;i<4;i++)assert.ok(Math.abs(drawn.tiles[j][i]-selected.tiles[j][i])<=1,label+' unselected tile moved');
   await set('discard');
  }
- await set('after');fixed(before,await measure(),'discard');
+ for(const tile of new Set([drawId,4,44,47])){await set('after',tile);fixed(before,await measure(),'discard tile '+tile);}
  await set('draw');
 }
 const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,375],[844,390],[768,1024],[1024,768],[1180,820],[1440,900]];
