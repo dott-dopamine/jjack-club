@@ -1382,6 +1382,33 @@ body.jj-online #engine-dialog.jj-real[data-landscape="true"] #engine-hand>.engin
  }
 }
 </style>
+<style id="jj-stable-center-discard-slot-v2">
+/* The latest discard may change from a dash to any tile, including an SVG bird.
+   Give both forms the same border-box size, so the centered status/action
+   stack never changes its intrinsic height. Keep the mobile/landscape grid. */
+@media(min-width:851px){
+ body.jj-online #engine-dialog.jj-real:not([data-landscape="true"]) .jj-match-center>.engine-middle{
+  --jj-center-tile-w:34px;--jj-center-tile-h:44px;
+  box-sizing:border-box;flex:0 0 var(--jj-center-tile-h);
+  height:var(--jj-center-tile-h);min-height:var(--jj-center-tile-h);max-height:var(--jj-center-tile-h);
+  flex-wrap:nowrap;align-items:center;align-content:center;
+ }
+ body.jj-online #engine-dialog.jj-real:not([data-landscape="true"]) .jj-match-center :is(#engine-dora,#engine-last){
+  min-width:0;align-items:center;flex-wrap:nowrap;
+ }
+ body.jj-online #engine-dialog.jj-real:not([data-landscape="true"]) .jj-match-center :is(#engine-dora,#engine-last)>span:last-child{
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  flex:0 0 var(--jj-center-tile-w,34px);width:var(--jj-center-tile-w,34px);
+  min-width:var(--jj-center-tile-w,34px);max-width:var(--jj-center-tile-w,34px);
+  height:var(--jj-center-tile-h,44px);min-height:var(--jj-center-tile-h,44px);max-height:var(--jj-center-tile-h,44px);
+ }
+}
+@media(min-width:851px) and (max-height:760px){
+ body.jj-online #engine-dialog.jj-real:not([data-landscape="true"]) .jj-match-center>.engine-middle{
+  --jj-center-tile-w:28px;--jj-center-tile-h:36px;
+ }
+}
+</style>
 <style id="jj-mobile-rule-note">
 /* Standalone rule note only: keep desktop and in-match rule views unchanged. */
 @media(max-width:600px){
