@@ -1,0 +1,12 @@
+# V3 compact writer — 2026-12-16 KST
+
+## Deployed DB preparation
+- Applied jjack_art_v3_opt_in_writer and jjack_art_v3_legacy_envelope_guard (SQL in docs). Owner-only, service-role-only opt-in write RPCs, immutable verified references, revision and legacy-row gates. Existing current/history rows are not migrated. Existing legacy save still uses original validator; reserved V3 marker rejected. Stored validity and honor hash support trusted references. No existing original removed.
+- Rolled-back SQL QA with temporary random-id catalog fixture, verified existing two-layer wizard image: create, readiness, compact save, stale revision rejection, get, lossless unpack, publish, history_get, sale approval, no raw data URI in fixture history, special item hash compatibility, unauthorized actor rejection. Fixture rolled back; no test product or sale remained.
+- Existing 36 design rows, 122 history rows, 73 verified Storage sources, 0 compact current rows, 0 legacy honor hash mismatches. RPCs invoker, execute service_role only; no new writer-specific security advisor findings.
+
+## API rollback
+- Candidate upload-first opt-in implementation (storage_v3_write:true) is retained in commit 9a5815bb14c5a0b6183b6e7416da0e375ddb35. It checks owner/revision eligibility before immutable upload, full authenticated download, byte/hash verification, registration, and compact save.
+- Art portal v6 deployed; unauthenticated save and invalid member session returned 401, but one legacy authorized read returned 503. Logs confirm 503 and schema-cache reload activity; exact cause not established. No authenticated owner upload end-to-end test performed.
+- Restored prior known v5 source as active portal v7 and reverted main entrypoint to match (03bedffdde176564e979f2b5ac6bf33836df4f26). Post-rollback real HTTP legacy beanie read 200 and V3 two-layer wizard audit 200, verified true. DB preparation remains installed but no client route to new writer is active.
+- Next: diagnose 503 in isolated/canary path, regression-test legacy reads and authenticated owner save with genuinely new file, add separate backup/restore and integrity monitoring for compact-only files (legacy mirror scans original data URIs), verify compact persisted row and rollback in a safe test scope. Only then enable new-design writes. No production original deletion without explicit approval. PC/mobile and admin UI not verified.
