@@ -1386,6 +1386,30 @@ body.jj-online #engine-dialog.jj-real[data-landscape="true"] #engine-hand>.engin
 /* The latest discard may change from a dash to any tile, including an SVG bird.
    Give both forms the same border-box size, so the centered status/action
    stack never changes its intrinsic height. Keep the mobile/landscape grid. */
+/* A fixed four-row desktop stack avoids intrinsic-height changes from text,
+   empty hints and flex children. The message has its own slot below only
+   when present; ordinary turns never change the stack's size. */
+@media(min-width:851px){
+ body.jj-online #engine-dialog.jj-real:not([data-landscape="true"]) .jj-match-table>.jj-match-center:has(>.jj-fixed-actions){
+  --jj-center-tile-h:44px;
+  display:grid;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:var(--jj-center-tile-h) 44px 52px 34px;
+  grid-auto-rows:max-content;gap:4px;align-content:start;align-items:center;
+  box-sizing:border-box;padding:4px 2px;min-height:0;
+ }
+ body.jj-online #engine-dialog.jj-real:not([data-landscape="true"]) .jj-match-center:has(>.jj-fixed-actions)>.engine-middle{grid-row:1;grid-column:1}
+ body.jj-online #engine-dialog.jj-real:not([data-landscape="true"]) .jj-match-center:has(>.jj-fixed-actions)>#engine-status{grid-row:2;grid-column:1}
+ body.jj-online #engine-dialog.jj-real:not([data-landscape="true"]) .jj-match-center:has(>.jj-fixed-actions)>.jj-fixed-actions{grid-row:3;grid-column:1}
+ body.jj-online #engine-dialog.jj-real:not([data-landscape="true"]) .jj-match-center:has(>.jj-fixed-actions)>#engine-hint{
+  grid-row:4;grid-column:1;box-sizing:border-box;display:block;
+  height:34px;min-height:34px;max-height:34px;width:100%;margin:0;overflow:auto;
+ }
+ body.jj-online #engine-dialog.jj-real:not([data-landscape="true"]) .jj-match-center:has(>.jj-fixed-actions)>#live-match-msg{grid-row:5;grid-column:1;margin:0}
+}
+@media(min-width:851px) and (max-height:760px){
+ body.jj-online #engine-dialog.jj-real:not([data-landscape="true"]) .jj-match-table>.jj-match-center:has(>.jj-fixed-actions){--jj-center-tile-h:36px;padding:2px;gap:4px}
+}
+
 @media(min-width:851px){
  body.jj-online #engine-dialog.jj-real:not([data-landscape="true"]) .jj-match-center>.engine-middle{
   --jj-center-tile-w:34px;--jj-center-tile-h:44px;
