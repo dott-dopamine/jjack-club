@@ -2650,6 +2650,51 @@ const jjSeriesRender=renderMatchView;renderMatchView=function(){
  render();
 })();
 
+// Owner-only V3 rollback pilot. The normal art-save/publish handlers are unchanged.
+function artV3PilotEligible(item,revision,demo,loaded){
+ return !demo&&loaded&&!!item&&revision===0&&!item.sale_approved&&!item.draft&&!item.published&&['일반','희귀','영웅','전설'].includes(item.rarity);
+}
+async function artV3PilotApi(item,payload,revision){
+ const auth=await ensureOwnerToken();
+ const r=await fetch(BASE+'/functions/v1/jjack-art-write-v3',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+auth,'Content-Type':'application/json'},body:JSON.stringify({action:'save',storage_v3_write:true,test_only:true,item,payload,revision}),cache:'no-store',signal:AbortSignal.timeout(90000)});
+ const d=await r.json().catch(()=>({}));
+ const trace=typeof d.request_id==='string'&&/^[a-f0-9-]{36}$/.test(d.request_id)?' · 확인번호 '+d.request_id:'';
+ if(!r.ok||d.ok!==true||d.pilot!==true||d.rolled_back!==true||d.history_verified!==true)throw Error((({pilot_item_required:'미판매·미저장 신규 상품만 검증할 수 있어요.',conflict:'상품이 변경되었어요. 다시 불러와 주세요.',legacy_item:'기존 저장 상품은 검증 대상이 아니에요.',invalid_art:'이미지 또는 좌표를 확인해 주세요.',forbidden:'대표 관리자만 검증할 수 있어요.',pilot_outcome_unknown:'결과를 확인하지 못했어요. 상품 상태를 다시 불러와 주세요.'})[d.code]||(r.status===401?'관리자 로그인을 확인해 주세요.':'검증에 실패했어요. 기존 임시 저장 방식은 유지됩니다.'))+trace);
+ return {...d,trace};
+}
+(function mountArtV3Pilot(){
+ const tools=$('art-editor').querySelector('.aw-tools');
+ if(!tools)return;
+ const panel=document.createElement('details');panel.id='art-v3-pilot';panel.className='drop-panel';panel.hidden=true;panel.style.display='none';
+ const heading=document.createElement('summary');heading.textContent='🧪 V3 저장 검증';
+ const note=document.createElement('p');note.className='small';note.textContent='미판매·미저장 상품 전용. 이미지 업로드와 저장·승인·이력 복원을 시험한 뒤 상품 변경을 되돌립니다. 검증한 파일은 비공개 Storage에 남을 수 있어요.';
+ const button=document.createElement('button');button.type='button';button.id='art-v3-pilot-run';button.className='outline';button.textContent='저장 방식 검증';button.style.maxWidth='100%';button.style.minHeight='44px';button.style.whiteSpace='normal';
+ const status=document.createElement('p');status.className='small';status.id='art-v3-pilot-status';status.setAttribute('role','status');status.style.overflowWrap='anywhere';
+ panel.append(heading,note,button,status);tools.append(panel);
+ let selected='';
+ function sync(){
+  const id=artItem?.id||'',eligible=artV3PilotEligible(artItem,artRevision,artDemo,artLoaded);
+  if(selected!==id){selected=id;status.textContent='';panel.open=false;}
+  panel.hidden=!eligible;panel.style.display=eligible?'':'none';
+  button.disabled=!eligible||artBusy||!safeArt(artDraft);
+ }
+ const prev=redrawArt;redrawArt=function(){prev();sync()};
+ button.onclick=async()=>{
+  if(!artV3PilotEligible(artItem,artRevision,artDemo,artLoaded)||artBusy||!safeArt(artDraft))return;
+  if(!confirm('현재 편집본으로 V3 저장 방식을 검증할까요? 상품 저장·승인은 되돌리며 판매 상태는 바뀌지 않습니다. 검증된 파일은 비공개 Storage에 남을 수 있어요.'))return;
+  const g=artGeneration,item=artItem.id,rev=artRevision,copy=cloneArt(artDraft);
+  artBusy=true;redrawArt();status.textContent='이미지 업로드·해시·저장·복원 검증 중…';
+  try{
+   const d=await artV3PilotApi(item,copy,rev);
+   if(g!==artGeneration)return;
+   status.textContent='검증 성공 · 업로드 및 저장·승인·이력 복원 확인 · 상품 변경 되돌림 완료'+d.trace;
+   msgArt('V3 저장 검증 완료. 실제 임시 저장은 기존 버튼으로 진행하세요.');
+  }catch(e){if(g===artGeneration)status.textContent=(e?.name==='TimeoutError'?'검증 응답 시간이 초과되었어요. 상품을 다시 불러온 뒤 상태를 확인해 주세요.':e?.message||'검증 실패');}
+  finally{if(g===artGeneration){artBusy=false;redrawArt()}}
+ };
+ sync();
+})();
+
 // Limited-drop admin: preserve original controls and handlers; use the server list as the only source.
 (function mountDropManagement(){
  const root=$('drop-admin'),sel=$('drop-select'),fields=sel.closest('.art-fields'),native=sel.closest('label'),config=$('drop-config').parentElement,auto=$('drop-auto-save').parentElement,preview=$('drop-admin-bird'),launch=$('drop-launch').parentElement,current=$('drop-current').parentElement,next=$('drop-next'),message=$('drop-admin-msg'),demo=$('drop-demo-wrap');
