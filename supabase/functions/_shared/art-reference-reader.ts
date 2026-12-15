@@ -41,5 +41,21 @@ export function artReferenceReader(base:string,service:string){
   const ref=await rpc("jjack_art_reference_v3_pack",{p_art:art});
   return await hydrate(ref);
  }
- return {isRef,hydrate,verifyLegacy};
+ // The source text must be supplied only by an authorized server read, never the client.
+ async function hydrateExact(refText:string){
+  if(typeof refText!=="string"||refText.length>120000)throw Error("invalid_reference_text");
+  const ref=JSON.parse(refText);
+  if(!isRef(ref)||!ref.files||typeof ref.files!=="object"||Array.isArray(ref.files))throw Error("invalid_reference");
+  const entries=Object.entries(ref.files);if(entries.length>2)throw Error("invalid_reference");
+  const images=Object.fromEntries(await Promise.all(entries.map(async([path,n])=>[path,await download(path,n as number)])));
+  const raw=await rpc("jjack_art_reference_v3_unpack_text",{p_ref_text:refText,p_images:images});
+  if(typeof raw!=="string")throw Error("invalid_restore");
+  const art=JSON.parse(raw);if(!art||typeof art!=="object"||Array.isArray(art))throw Error("invalid_restore");
+  return art;
+ }
+ async function verifyLegacyExact(artText:string){
+  const refText=await rpc("jjack_art_reference_v3_pack_text",{p_art_text:artText});
+  return await hydrateExact(refText);
+ }
+ return {isRef,hydrate,verifyLegacy,hydrateExact,verifyLegacyExact};
 }
