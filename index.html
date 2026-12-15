@@ -1428,7 +1428,7 @@ const fields=['m-name','m-nick','m-pass','m-confirm'];
 const MEMBER_SESSION_KEY='jjack_member_session_v1';
  const OWNER_SESSION_KEY='jjack_owner_session_v1';
  const JJ_ACTIVE_ROLE='jjack_active_role_v1',JJ_LAST_ROLE='jjack_last_role_v1',JJ_MEMBER_CACHE_SESSION='jjack_member_cache_session_v1';
- function jjBindMemberCache(value){try{if(sessionStorage.getItem(JJ_MEMBER_CACHE_SESSION)!==value){jjHonorClearStored();clearDropViewCache();clearMemberBgCache();if(value)sessionStorage.setItem(JJ_MEMBER_CACHE_SESSION,value);else sessionStorage.removeItem(JJ_MEMBER_CACHE_SESSION)}}catch{}}
+ function jjBindMemberCache(value){try{if(sessionStorage.getItem(JJ_MEMBER_CACHE_SESSION)!==value){jjHonorClearStored();clearDropViewCache();clearMemberBgCache();clearMemberArtDiskScope();if(value)sessionStorage.setItem(JJ_MEMBER_CACHE_SESSION,value);else sessionStorage.removeItem(JJ_MEMBER_CACHE_SESSION)}if(value&&!sessionStorage.getItem(MEMBER_ART_SCOPE_KEY))sessionStorage.setItem(MEMBER_ART_SCOPE_KEY,crypto.randomUUID())}catch{}}
  // A null tombstone prevents a pre-upgrade tab from restoring a signed-out session.
  function jjReadSessionValue(key){try{const raw=localStorage.getItem(key);if(raw!==null)return raw==='null'?null:raw;const legacy=sessionStorage.getItem(key);if(legacy&&legacy!=='null'){localStorage.setItem(key,legacy);sessionStorage.removeItem(key);return legacy}return null}catch{try{const raw=sessionStorage.getItem(key);return raw==='null'?null:raw}catch{return null}}}
  function jjWriteSessionValue(key,value){try{localStorage.setItem(key,value||'null');try{sessionStorage.removeItem(key)}catch{}return}catch{}try{if(value)sessionStorage.setItem(key,value);else sessionStorage.removeItem(key)}catch{}}
@@ -1506,7 +1506,7 @@ function setMemberStatus(open){memberOpen=open;$('member-status').textContent=op
 async function checkMemberStatus(){const my=++memberStatusEpoch,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);syncMember();$('member-status').textContent='서버 상태 확인 중 · 로그인 시에도 확인합니다.';try{const d=await memberApi('status',{},controller.signal);if(my!==memberStatusEpoch)return;if(typeof d.open!=='boolean')throw Error('status unavailable');setMemberStatus(d.open)}catch{if(my===memberStatusEpoch)setMemberStatus(memberOpen===false?false:null)}finally{clearTimeout(timer)}}
 $('check-status').onclick=()=>readMemberSession()&&!memberToken?restoreMemberSession():checkMemberStatus();
 function profile(d){$('member-nickname').textContent=d.nickname+' 님, 어서 오세요!'+(d.is_test?' 🧪 테스트 계정':'');$('entry').classList.add('hidden');$('member-home').classList.remove('hidden');$('profile-msg').textContent='서버 계정 확인 완료';applyEconomy(d);if(dropState)drawDrop($('drop-live'),$('drop-news'),dropState);refreshEconomy();refreshDrops()}
-function clearMember(){hideSessionLoading(true);rememberMemberSession(null);jjBindMemberCache(null);restoreMemberForm(false);resetRoomLobby();resetRecords();if(typeof closePractice==='function')closePractice();dropState=null;dropBusy=false;dropCached=false;dropPreviewFresh=false;dropCachedArtItem=null;dropArtJob=null;clearDropViewCache();$("drop-live").replaceChildren();$("drop-news").textContent="";$("drop-msg").textContent="";artOverrides.clear();memberArtResolved.clear();memberArtRequests.clear();memberArtFailed.clear();memberCatalogArtJob=null;clearMemberBgCache();memberEpoch++;memberToken=null;economyItems=[];economyOwned=[];economyEquipped={};economyBalance=0;$('economy-items').replaceChildren();$('account-avatar').replaceChildren();$('member-home').classList.add('hidden');$('entry').classList.remove('hidden');showOwner(false);$('m-pass').value='';$('m-confirm').value='';$('member-nickname').textContent='';$('member-balance').textContent='—';$('member-inventory').textContent='';}
+function clearMember(){hideSessionLoading(true);rememberMemberSession(null);jjBindMemberCache(null);restoreMemberForm(false);resetRoomLobby();resetRecords();if(typeof closePractice==='function')closePractice();dropState=null;dropBusy=false;dropCached=false;dropPreviewFresh=false;dropCachedArtItem=null;dropArtJob=null;dropArtLast=null;clearDropViewCache();$("drop-live").replaceChildren();$("drop-news").textContent="";$("drop-msg").textContent="";artOverrides.clear();memberArtResolved.clear();memberArtRequests.clear();memberArtFailed.clear();memberCatalogArtJob=null;clearMemberBgCache();memberEpoch++;memberToken=null;economyItems=[];economyOwned=[];economyEquipped={};economyBalance=0;$('economy-items').replaceChildren();$('account-avatar').replaceChildren();$('member-home').classList.add('hidden');$('entry').classList.remove('hidden');showOwner(false);$('m-pass').value='';$('m-confirm').value='';$('member-nickname').textContent='';$('member-balance').textContent='—';$('member-inventory').textContent='';}
 $('member-form').onsubmit=async e=>{e.preventDefault();if(!memberFormReady()||memberBusy)return;const name=$('m-name').value.trim(),password=$('m-pass').value,nickname=$('m-nick').value.trim();if(signup&&(!selectedMemberToken||selectedMemberName!==name)){$('member-msg').textContent='도트 회원 이름을 검색하고 선택해 주세요.';return}if([...password].length<4||[...password].length>8||!name||(signup&&(!nickname||password!==$('m-confirm').value))){$('member-msg').textContent='입력 정보와 비밀번호 확인을 확인해 주세요.';return}memberBusy=true;syncMember();$('m-pass').value='';$('m-confirm').value='';$('member-msg').textContent='서버 확인 중…';const my=++memberEpoch;try{let d=await memberApi(signup?'register':'login',{name,password,...(signup?{nickname,selection:selectedMemberToken}:{})});if(my!==memberEpoch)return;if(!d.ok){$('member-msg').textContent=memberError(d);if(d.code==='closed'){memberStatusEpoch++;setMemberStatus(false)}return}if(signup){showSignup(false);$('m-name').value=nickname;$('member-msg').textContent='가입 신청 완료! 관리자 승인 후 게임 닉네임으로 로그인해 주세요. 🐣';return}if(typeof d.token!=='string')throw Error('서버 응답을 확인해 주세요.');rememberOwnerSession(null);memberToken=d.token;jjBindMemberCache(d.token);let me=await memberApi('me',{token:memberToken});if(my!==memberEpoch)return;if(!me.ok){clearMember();if(me.code==='closed'){memberStatusEpoch++;setMemberStatus(false)}$('member-msg').textContent=memberError(me);return}memberStatusEpoch++;setMemberStatus(true);clearMemberBgCache();clearDropViewCache();showInitialDrop(false);refreshDrops();if(my!==memberEpoch||memberToken!==d.token)return;profile(me);if(memberToken===d.token){rememberMemberSession(memberToken);jjSelectRole('member',true)}}catch(err){memberToken=null;$('member-msg').textContent=err.message||'서버 연결 실패'}finally{memberBusy=false;syncMember()}};
 $('member-refresh').onclick=async()=>{if(!memberToken)return;const my=memberEpoch;const status=$('jj-profile-refresh-msg')||$('profile-msg');status.textContent='계정을 확인 중이에요.';try{let d=await memberApi('me',{token:memberToken});if(my!==memberEpoch)return;if(!d.ok){if(memberSessionInvalid(d)){clearMember();$('member-msg').textContent='이용 자격 또는 로그인 상태를 다시 확인해 주세요.'}else{status.textContent=memberError(d)}}else{profile(d);void fetchEquippedMemberArt(economyEquipped,true);status.textContent='서버 계정 확인 완료';loadRecords();}}catch{if(my===memberEpoch)status.textContent='서버 연결을 확인해 주세요.'}};
 $('member-logout').onclick=async()=>{const old=memberToken;clearMember();if(old)try{await memberApi('logout',{token:old})}catch{}};
@@ -1626,6 +1626,35 @@ const memberArtResolved=new Set();
 const memberArtRequests=new Map();
 const memberArtFailed=new Set();
 let memberCatalogArtJob=null;
+const MEMBER_ART_SCOPE_KEY='jjack_member_art_scope_v1',MEMBER_ART_CACHE_TTL=10*60*1000;
+let memberArtDbPromise=null;
+function memberArtScope(){try{return sessionStorage.getItem(MEMBER_ART_SCOPE_KEY)||''}catch{return ''}}
+function memberArtDb(){
+ if(!memberArtDbPromise)memberArtDbPromise=new Promise(resolve=>{
+  try{const req=indexedDB.open('jjack_member_published_art_v1',1);
+   req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('art'))req.result.createObjectStore('art',{keyPath:['scope','item']})};
+   req.onsuccess=()=>resolve(req.result);req.onerror=req.onblocked=()=>resolve(null);
+  }catch{resolve(null)}
+ });return memberArtDbPromise;
+}
+function memberArtCacheTask(mode,fn){
+ return new Promise(resolve=>{let settled=false;const done=v=>{if(settled)return;settled=true;clearTimeout(timer);resolve(v)};const timer=setTimeout(()=>done(null),900);
+  memberArtDb().then(db=>{if(!db||settled)return done(null);try{const tx=db.transaction('art',mode);const req=fn(tx.objectStore('art'));req.onsuccess=()=>done(req.result??null);req.onerror=tx.onabort=()=>done(null)}catch{done(null)}},()=>done(null));
+ });
+}
+function clearMemberArtDiskScope(){
+ const scope=memberArtScope();try{sessionStorage.removeItem(MEMBER_ART_SCOPE_KEY)}catch{}
+ if(scope)void memberArtCacheTask('readwrite',store=>store.delete(IDBKeyRange.bound([scope,''],[scope,'\uffff'])));
+}
+async function readMemberArtCache(scope,item){
+ if(!scope)return null;const row=await memberArtCacheTask('readonly',store=>store.get([scope,item]));
+ if(!row||!Number.isFinite(row.at)||Date.now()-row.at<0||Date.now()-row.at>MEMBER_ART_CACHE_TTL||!(row.art===null||safeArt(row.art)))return null;
+ return row;
+}
+function writeMemberArtCache(scope,item,art){
+ if(scope&&scope===memberArtScope()&&(art===null||safeArt(art)))void memberArtCacheTask('readwrite',store=>store.put({scope,item,art,at:Date.now()}));
+}
+
 const MEMBER_BG_CACHE_KEY='jjack_member_bg_v2';
 function clearMemberBgCache(){try{sessionStorage.removeItem(MEMBER_BG_CACHE_KEY)}catch{}}
 function storeMemberBg(id,art){if(!id)return;try{if(safeArt(art)&&safeLayer(art.front)&&artEnabled(art.front))sessionStorage.setItem(MEMBER_BG_CACHE_KEY,JSON.stringify({id,art}));else clearMemberBgCache()}catch{}}
@@ -1659,7 +1688,7 @@ let economyItems=[],economyOwned=[],economyEquipped={},economyBalance=0,economyT
 const slotNames={hat:'모자',acc:'액세서리',clothes:'옷',bg:'배경',eyes:'눈 모양',color:'참새 색상'};
 const itemSlotLabel=i=>i?.id==='honor_score_eyes'?'특수 효과':i?.id==='honor_missions_pin'?'특수 장식':(slotNames[i?.slot]||i?.slot||'');
 async function economyApi(action,extra={}){if(!memberToken)throw Error('로그인 상태를 확인해 주세요.');const r=await fetch(BASE+'/functions/v1/jjack-economy-portal',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action,token:memberToken,...extra}),cache:'no-store'});return await r.json().catch(()=>({ok:false,code:'unavailable'}))}
-function applyEconomy(d){economyBalance=Number(d.balance||0);economyOwned=Array.isArray(d.inventory)?d.inventory:[];economyEquipped=d.equipped&&typeof d.equipped==='object'?d.equipped:{};if(Array.isArray(d.items))economyItems=d.items;if(economyEquipped.bg&&artOverrides.has(economyEquipped.bg))storeMemberBg(economyEquipped.bg,artOverrides.get(economyEquipped.bg));else if(!economyEquipped.bg)clearMemberBgCache();$('member-balance').textContent=economyBalance.toLocaleString('ko-KR');$('member-inventory').textContent='서버 보유 아이템: '+economyOwned.length+'종';void fetchEquippedMemberArt();renderEconomy()}
+function applyEconomy(d){economyBalance=Number(d.balance||0);economyOwned=Array.isArray(d.inventory)?d.inventory:[];economyEquipped=d.equipped&&typeof d.equipped==='object'?d.equipped:{};if(Array.isArray(d.items))economyItems=d.items;if(economyEquipped.bg&&artOverrides.has(economyEquipped.bg))storeMemberBg(economyEquipped.bg,artOverrides.get(economyEquipped.bg));else if(!economyEquipped.bg)clearMemberBgCache();$('member-balance').textContent=economyBalance.toLocaleString('ko-KR');$('member-inventory').textContent='서버 보유 아이템: '+economyOwned.length+'종';void fetchEquippedMemberArt();renderEconomy();void fetchMemberArt()}
 function jjEconomyRows(){return economyItems.filter(i=>economyTab==='closet'?economyOwned.includes(i.id):jjShopTab==='special'?i.special===true:i.available&&i.special!==true)}
 function renderEconomy(){const root=$('economy-items');root.replaceChildren();const av=$('account-avatar');av.className='avatar-view';av.innerHTML=bird(memberDisplayLook(economyEquipped),190);applySceneBackground(av,economyEquipped.bg);markMemberArtState(av,economyEquipped);const rows=jjEconomyRows();if(!rows.length){const n=document.createElement('p');n.textContent=economyTab==='closet'?'옷장이 비어 있어요.':jjShopTab==='special'?'아직 공개된 특별 업적 아이템이 없어요.':'표시할 상품이 없어요.';root.append(n)}for(const i of rows){if(!Object.hasOwn(slotNames,i.slot))continue;const card=document.createElement('div');card.className='economy-item';const preview=document.createElement('div');preview.dataset.jjArtItem=i.id;preview.dataset.jjArtSlot=i.slot;const look={[i.slot]:i.id};preview.innerHTML=bird(memberDisplayLook(look),96);if(i.slot==='bg')preview.dataset.jjBgItem=i.id;applySceneBackground(preview,i.slot==='bg'?i.id:null);markMemberArtState(preview,look);card.append(preview);const name=document.createElement('b');name.textContent=i.name;card.append(name);const meta=document.createElement('small');meta.textContent=itemSlotLabel(i)+' · '+i.rarity+' · '+Number(i.cost).toLocaleString('ko-KR')+'씨앗';card.append(meta);const b=document.createElement('button');const owned=economyOwned.includes(i.id),worn=economyEquipped[i.slot]===i.id;if(economyTab==='shop'&&i.special){b.textContent=i.honor?(owned?'명예 착용권 보유':'명예 조건 달성 시 지급'):(owned?'획득 완료':'업적 달성 시 자동 지급');b.disabled=true;}else if(economyTab==='shop'){b.textContent=owned?'보유 중':!i.available?'판매 준비 중':economyBalance<i.cost?'씨앗 부족':'구매';b.disabled=economyBusy||owned||!i.available||economyBalance<i.cost;b.onclick=()=>{if(confirm(i.name+' · '+Number(i.cost).toLocaleString('ko-KR')+'씨앗에 구매할까요?'))mutateEconomy('buy',{item:i.id,expected:Number(i.cost)})}}else{b.textContent=worn?'착용 해제':'착용';b.disabled=economyBusy;b.onclick=()=>mutateEconomy('equip',{slot:i.slot,item:worn?null:i.id})}card.append(b);root.append(card)}}
 function economyError(d){return ({insufficient:'씨앗이 부족해요.',not_for_sale:'판매 중인 상품이 아니에요.',not_owned:'보유하지 않은 아이템이에요.',closed:'아직 회원 서비스 개방 전이에요.',unavailable:'서버 연결을 확인해 주세요.'})[d.code]||'요청을 처리하지 못했어요.'}
@@ -1757,19 +1786,24 @@ function refreshMemberBackground(item){
  const look=jjPreviewLook();
  if(item===look.bg){const el=$('jj-shop-avatar');applySceneBackground(el,item);markMemberArtState(el,look);}
 }
-function fetchMemberArtItem(item){
+function fetchMemberArtItem(item,allowDisk=true){
  if(!memberToken)return Promise.resolve(false);
- const my=memberEpoch,t=memberToken,key=my+':'+item;
+ const my=memberEpoch,t=memberToken,key=my+':'+item,scope=memberArtScope();
  if(memberArtRequests.has(key))return memberArtRequests.get(key);
  if(memberArtFailed.delete(item))refreshMemberArtCard(item);
  const job=(async()=>{
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+  let timer,controller;
   try{
+   const cached=allowDisk?await readMemberArtCache(scope,item):null;
+   if(my!==memberEpoch||t!==memberToken)return false;
+   if(cached){if(safeArt(cached.art))artOverrides.set(item,cached.art);else artOverrides.delete(item);memberArtResolved.add(item);memberArtFailed.delete(item);refreshMemberArtCard(item);if(item===economyEquipped.bg||economyItems.some(i=>i.id===item&&i.slot==='bg'))refreshMemberBackground(item);return true;}
+   controller=new AbortController();timer=setTimeout(()=>controller.abort(),12000);
    const r=await fetch(BASE+'/functions/v1/jjack-art-portal',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'member',item,token:t}),cache:'no-store',signal:controller.signal});
    const d=await r.json();if(my!==memberEpoch||t!==memberToken||!d.ok)return false;
    if(d.art!=null&&!safeArt(d.art))return false;
    if(safeArt(d.art))artOverrides.set(item,d.art);else artOverrides.delete(item);
    memberArtResolved.add(item);memberArtFailed.delete(item);
+   writeMemberArtCache(scope,item,safeArt(d.art)?d.art:null);
    refreshMemberArtCard(item);
    if(item===economyEquipped.bg)storeMemberBg(item,d.art);
    if(item===economyEquipped.bg||economyItems.some(i=>i.id===item&&i.slot==='bg'))refreshMemberBackground(item);
@@ -1785,7 +1819,7 @@ function fetchEquippedMemberArt(look=economyEquipped,revalidate=false){
  if(!memberToken)return Promise.resolve([]);
  const my=memberEpoch,t=memberToken,ids=[...new Set(Object.values(roomSafeLook(look)))];
  return Promise.all(ids.filter(id=>revalidate||!memberArtResolved.has(id)).map(async id=>{
-  const ok=await fetchMemberArtItem(id);if(!ok||my!==memberEpoch||t!==memberToken)return false;
+  const ok=await fetchMemberArtItem(id,!revalidate);if(!ok||my!==memberEpoch||t!==memberToken)return false;
   if(economyEquipped.color===id&&artOverrides.has(id))await prepareAvatarColorMasks();
   if(my!==memberEpoch||t!==memberToken)return false;
   if(Object.values(economyEquipped).includes(id)){
@@ -1798,18 +1832,18 @@ function fetchEquippedMemberArt(look=economyEquipped,revalidate=false){
 }
 async function fetchShopBackgroundArt(){return fetchMemberArt();}
 function fetchMemberArt(){
- if(!memberToken||!['shop','closet'].includes(jjPage))return Promise.resolve([]);
+ if(!memberToken||!economyItems.length)return Promise.resolve([]);
  const my=memberEpoch,t=memberToken;
  if(memberCatalogArtJob?.epoch===my)return memberCatalogArtJob.promise;
  const attempted=new Set();
  const next=()=>{
-  const visible=jjEconomyRows().filter(i=>jjCategory==='all'||i.slot===jjCategory);
+  const visible=['shop','closet'].includes(jjPage)?jjEconomyRows().filter(i=>jjCategory==='all'||i.slot===jjCategory):[];
   const eligible=economyItems.filter(i=>i.available||i.special||economyOwned.includes(i.id));
   return [...visible,...eligible].find(i=>workshopArtItem(i)&&!memberArtResolved.has(i.id)&&!attempted.has(i.id));
  };
  const job={epoch:my,promise:null};
  memberCatalogArtJob=job;
- job.promise=Promise.all(Array.from({length:6},async()=>{
+ job.promise=Promise.all(Array.from({length:4},async()=>{
   while(my===memberEpoch&&t===memberToken){
    const item=next();if(!item)return;
    attempted.add(item.id);
@@ -1825,12 +1859,12 @@ function fetchMemberArt(){
 }
 
 
-let dropState=null,dropBusy=false,dropCached=false,dropPreviewFresh=false,dropCachedArtItem=null,dropArtJob=null,dropAdminDemo=true,dropAdminState=null,dropAdminGeneration=0,dropAdminBusy=false;
+let dropState=null,dropBusy=false,dropCached=false,dropPreviewFresh=false,dropCachedArtItem=null,dropArtJob=null,dropArtLast=null,dropAdminDemo=true,dropAdminState=null,dropAdminGeneration=0,dropAdminBusy=false;
 const DROP_VIEW_CACHE='jjack_drop_view_v1';
 function clearDropViewCache(){try{sessionStorage.removeItem(DROP_VIEW_CACHE)}catch{}}
 function saveDropView(data){if(!data?.ok)return;try{const d=data.drop;const drop=d?Object.fromEntries(['id','item','name','slot','rarity','cost','remaining','quantity','ends_at'].map(k=>[k,d[k]])):null;const art=drop&&artOverrides.get(drop.item);const announcements=[]; /* Never replay old purchase notices from session cache. */sessionStorage.setItem(DROP_VIEW_CACHE,JSON.stringify({at:Date.now(),drop,announcements,art:safeArt(art)?art:null}))}catch{}}
 function showInitialDrop(allowCache){if(dropState)return;dropCached=false;if(allowCache){try{const c=JSON.parse(sessionStorage.getItem(DROP_VIEW_CACHE)||'null');if(c&&Date.now()-c.at>=0&&Date.now()-c.at<120000&&(!c.drop||Date.parse(c.drop.ends_at)>Date.now())&&Array.isArray(c.announcements)){dropCached=true;if(c.drop)dropCachedArtItem=c.drop.item;drawDrop($('drop-live'),$('drop-news'),c,false,true);$('drop-msg').textContent='최신 재고 확인 중…';return}}catch{}}drawDrop($('drop-live'),$('drop-news'),null);$('drop-msg').textContent=''}
-async function refreshDropArt(d,my,t){if(!d||!['hat','acc','clothes','bg','eyes','color'].includes(d.slot)||dropArtJob?.item===d.item)return;const job={item:d.item};dropArtJob=job;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);try{const r=await fetch(BASE+'/functions/v1/jjack-art-portal',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'member',item:d.item,token:t}),cache:'no-store',signal:controller.signal});const a=await r.json();if(my!==memberEpoch||t!==memberToken||!a.ok)return;if(a.art!=null&&!safeArt(a.art))return;if(safeArt(a.art))artOverrides.set(d.item,a.art);else artOverrides.delete(d.item);memberArtResolved.add(d.item);if(dropCachedArtItem===d.item)dropCachedArtItem=null;if(dropState?.drop?.item===d.item){saveDropView(dropState);drawDrop($('drop-live'),$('drop-news'),dropState);if(jjPreviewSelected(d.slot,d.item)&&['shop','closet'].includes(jjPage)){if(d.slot==='color'&&artOverrides.has(d.item))await prepareAvatarColorMasks();if(my===memberEpoch&&t===memberToken&&['shop','closet'].includes(jjPage))jjShopPreview();}}}catch{}finally{clearTimeout(timer);if(dropArtJob===job)dropArtJob=null}}
+async function refreshDropArt(d,my,t){if(!d||!['hat','acc','clothes','bg','eyes','color'].includes(d.slot)||dropArtJob?.item===d.item||dropArtLast?.id===d.id&&Date.now()-dropArtLast.at<60000)return;const job={item:d.item};dropArtJob=job;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);try{const r=await fetch(BASE+'/functions/v1/jjack-art-portal',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action:'member',item:d.item,token:t}),cache:'no-store',signal:controller.signal});const a=await r.json();if(my!==memberEpoch||t!==memberToken||!a.ok)return;if(a.art!=null&&!safeArt(a.art))return;if(safeArt(a.art))artOverrides.set(d.item,a.art);else artOverrides.delete(d.item);memberArtResolved.add(d.item);dropArtLast={id:d.id,at:Date.now()};if(dropCachedArtItem===d.item)dropCachedArtItem=null;if(dropState?.drop?.item===d.item){saveDropView(dropState);drawDrop($('drop-live'),$('drop-news'),dropState);if(jjPreviewSelected(d.slot,d.item)&&['shop','closet'].includes(jjPage)){if(d.slot==='color'&&artOverrides.has(d.item))await prepareAvatarColorMasks();if(my===memberEpoch&&t===memberToken&&['shop','closet'].includes(jjPage))jjShopPreview();}}}catch{}finally{clearTimeout(timer);if(dropArtJob===job)dropArtJob=null}}
 const dropError=d=>({sold_out:'앗, 방금 품절되었어요!',insufficient:'씨앗이 부족해요.',not_for_sale:'판매 기간이 아니에요.',design_required:'디자인과 판매 승인부터 확인해 주세요.',drop_exists:'이미 예약 또는 판매 중인 한정판이 있어요.',closed:'회원 서비스 개방 전입니다.',forbidden:'대표 관리자만 이용할 수 있습니다.',unauthorized:'관리자 로그인이 필요합니다.',invalid:'입력 값을 확인해 주세요.'})[d.code]||'서버 연결 또는 요청을 확인해 주세요.';
 async function dropApi(mode,action,extra={}){const auth=mode==='admin'?await ensureOwnerToken():memberToken;if(!auth)throw Error('로그인이 필요합니다.');const headers={apikey:KEY,'Content-Type':'application/json'};if(mode==='admin')headers.Authorization='Bearer '+auth;const r=await fetch(BASE+'/functions/v1/jjack-drop-portal',{method:'POST',headers,body:JSON.stringify({mode,action,...extra,...(mode==='member'?{token:auth}:{})}),cache:'no-store'});return await r.json().catch(()=>({ok:false,code:'unavailable'}));}
 function dropTime(v){return v?new Date(v).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'미정'}
