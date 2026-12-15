@@ -25,7 +25,7 @@ const revisions=await page.evaluate(async({src,old})=>{
   if(!a)continue;
   const brown=smooth(116,155,r)*(1-smooth(169,191,g))*smooth(15,33,r-g)*smooth(8,22,g-b)*(1-smooth(229,242,r));
   const head=brown*(1-smooth(143,155,y));
-  const wing=brown*smooth(210,224,y)*(1-smooth(309,323,y))*Math.max(1-smooth(105,130,x),smooth(270,295,x));
+  const wing=brown*smooth(222,235,y)*(1-smooth(309,323,y))*Math.max(1-smooth(105,130,x),smooth(270,295,x));
   const cream=smooth(185,218,r)*smooth(145,179,g)*smooth(105,141,b)*(1-smooth(50,72,r-g));
   const belly=cream*smooth(238,251,y)*(1-smooth(344,355,y))*smooth(82,98,x)*(1-smooth(302,318,x));
   const w=Math.max(head,wing,belly);
