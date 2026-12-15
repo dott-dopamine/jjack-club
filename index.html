@@ -2220,7 +2220,7 @@ function jjAcquisitionLabel(i){
   const condition=typeof i.condition==='string'?i.condition.trim():'';
   if(!condition)return '획득 조건 준비 중';
   const target=i.target,progress=i.progress;
-  return condition+(Number.isFinite(target)&&target>0&&Number.isFinite(progress)?' · '+Math.max(0,Math.min(target,progress))+'/'+target:'');
+  return condition+(Number.isFinite(target)&&target>0&&Number.isFinite(progress)?(i.id==='rainbow_crystal_wings'?'\n최저 진행 룰 ':' · ')+Math.max(0,Math.min(target,progress))+'/'+target:'');
  }
  return economyOwned.includes(i.id)?'보유 중':'🌾 '+Number(i.cost).toLocaleString('ko-KR');
 }
