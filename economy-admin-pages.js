@@ -189,23 +189,23 @@ new MutationObserver(()=>{if(!owner()&&!dlg.classList.contains('hidden'))close()
   const summary=el('div',undefined,'jj-ha-metrics');for(const [label,value] of [['자동 지급',d.enabled?'운영 중':'잠금 상태'],['연결 승인',rules.filter(r=>r.enabled&&r.design_ready).length+' / '+rules.length+'건'],['현재 착용권',holders.length+'건']]){const cell=el('div',undefined,'jj-ha-metric');cell.append(el('span',label),el('strong',value));summary.append(cell);}root.append(summary);
   const run=d.automation;root.classList.toggle('jj-ha-has-run',!!run);
   if(run){
-   const labelsRun={not_run:'실행 전',disabled:'지급 잠금 · 변경 없음',busy:'다른 작업 진행 중',complete:'정상 처리',failed:'실패 · 다음 주기 재시도'};
-   const outcome=run.last_result||{},count=Number(run.consecutive_failures)||0,stamp=Date.parse(run.last_run_at),stale=Number.isFinite(stamp)&&Date.now()-stamp>12*60*1000;
-   block(root,'자동 실행 상태 (5분 간격)',[
-    '최근 실행 · '+date(run.last_run_at)+' · '+(labelsRun[outcome.status]||'확인 필요'),
-    '최근 정상 처리 · '+date(run.last_success_at),
+   const labelsRun={not_run:'실행 전',disabled:'지급 잠금 · 변경 없음',busy:'다른 작업 진행 중',idle:'변경 없음 · 집계 생략',waiting_archive:'월간 마감 확정 대기',complete:'정상 처리',failed:'실패 · 다음 주기 재시도'};
+   const outcome=run.last_result||{},count=Number(run.consecutive_failures)||0,stamp=Date.parse(run.last_run_at),stale=Number.isFinite(stamp)&&Date.now()-stamp>4*60*1000;
+   block(root,'자동 실행 상태 (기록 변경 시)',[
+    '최근 변경 확인 · '+date(run.last_run_at)+' · '+(labelsRun[outcome.status]||'확인 필요'),
+    '최근 실제 집계 · '+date(run.last_success_at),
     '연속 실패 '+count+'회'+(run.last_failure_at?' · 마지막 실패 '+date(run.last_failure_at):''),
     ...(outcome.status==='complete'?['지급 '+(outcome.granted||0)+'건 · 회수 '+(outcome.revoked||0)+'건 · 착용 해제 '+(outcome.unequipped||0)+'건']:[]),
     ...(count>0&&run.last_error_code?['오류 코드 · '+run.last_error_code]:[]),
-    ...(stale?['최근 12분 동안 실행 기록이 없어요. 서버 스케줄 확인이 필요해요.']:[])
+    ...(stale?['최근 4분 동안 실행 기록이 없어요. 서버 스케줄 확인이 필요해요.']:[])
    ],'자동 실행 기록 없음','automation');
   }
   const grid=el('div',undefined,'jj-ha-grid');grid.dataset.haSection='rankings';
-  for(const p of ['monthly','all']){const rows=Object.keys(labels).map(k=>{const group=winners.filter(w=>w.period===p&&w.category===k);return labels[k]+' · '+(group.length?group.map(w=>w.nickname+' ('+w.score+'점)').join(', '):'수상자 없음');});block(grid,periods[p]+' 실시간 1위',rows,'수상자 없음');}root.append(grid);
+  for(const p of ['monthly','all']){const rows=Object.keys(labels).map(k=>{const group=winners.filter(w=>w.period===p&&w.category===k);return labels[k]+' · '+(group.length?group.map(w=>w.nickname+' ('+w.score+'점)').join(', '):'수상자 없음');});block(grid,p==='monthly'?'이번 달 경쟁 순위 1위':'역대 실시간 1위 · 착용권 기준',rows,'수상자 없음');}const champions=Array.isArray(d.champions)?d.champions:[];const championBlock=block(grid,(d.champion_month||'전월')+' 확정 챔피언 · 이번 달 착용권 기준',Object.keys(labels).map(k=>{const group=champions.filter(w=>w.category===k);return labels[k]+' · '+(group.length?group.map(w=>w.nickname+' ('+w.score+'점)').join(', '):'수상자 없음');}),'확정 챔피언 없음');championBlock.style.gridColumn='1/-1';root.append(grid);
   const connections=el('section',undefined,'jj-ha-block');connections.dataset.haSection='connections';connections.append(el('h3','명예 상품 연결 상태'));const connectionList=el('div',undefined,'jj-ha-scroll');for(const r of [...rules].sort((a,b)=>['monthly','all'].indexOf(a.period)-['monthly','all'].indexOf(b.period)||Object.keys(labels).indexOf(a.category)-Object.keys(labels).indexOf(b.category))){const line=el('div',undefined,'jj-ha-connection'),ready=r.enabled&&r.design_ready;line.append(el('b',periods[r.period]+' · '+labels[r.category]),el('span',ready?'승인 완료':r.enabled?'재승인 필요':'미승인','jj-ha-chip'+(ready?' ready':'')),el('small',r.name+(r.approved_at?' · '+date(r.approved_at):'')));connectionList.append(line);}if(!rules.length)connectionList.append(el('p','아직 연결된 명예 상품이 없어요.','small'));connections.append(connectionList);root.append(connections);
   const candidates=Array.isArray(d.candidates)?d.candidates:[];
   const editor=el('section',undefined,'jj-ha-block');editor.dataset.haSection='editor';editor.append(el('h3','명예 상품 연결 및 승인'));
-  editor.append(el('p','작업실에서 디자인을 공개한 무료 특별 상품만 연결 승인할 수 있어요. 명예 상품은 판매하지 않으며, 연결 승인은 자동 지급을 시작하지 않습니다.','small'));
+  editor.append(el('p','작업실에서 디자인을 공개한 무료 특별 상품만 연결 승인할 수 있어요. 월간은 전월 최종 챔피언이 이번 달 착용하고, 역대는 현재 1위가 착용합니다. 명예 상품은 판매하지 않으며, 연결 승인은 자동 지급을 시작하지 않습니다.','small'));
   root.append(editor);
   if(d.enabled){editor.append(el('p','실제 지급 운영 중에는 연결 변경이 잠겨 있어요.','small'));}
   else if(!candidates.length){editor.append(el('p','연결 가능한 명예 상품이 아직 없어요. 작업실에 명예 전용 상품을 등록하면 이곳에 표시됩니다. 새내기 참새 배지는 제외됩니다.','small'));}
