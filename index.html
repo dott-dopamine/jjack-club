@@ -1248,8 +1248,11 @@ body.jj-member-shell:not(.jj-online):not(.jj-practice) #member-home .jj-wallet{f
 #member-home #jj-shop #economy-items .economy-item>.price{font-size:13px;color:#765b32;margin-top:0}
 #member-home #jj-shop #economy-items .economy-item>.price.jj-acquisition{white-space:pre-line;overflow-wrap:anywhere;word-break:keep-all;line-height:1.4;text-align:center}
 #member-home #jj-shop #economy-items .jj-rarity{max-width:100%;font-size:11px;white-space:normal;overflow-wrap:anywhere}
-#member-home #jj-shop #economy-items .jj-item-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:4px;margin-top:auto}
-#member-home #jj-shop #economy-items .jj-item-actions button{width:100%;min-width:0;min-height:40px;margin:0;padding:6px 4px;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;word-break:keep-all}
+#member-home #jj-shop #economy-items .jj-item-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:4px;margin-top:auto;min-height:44px}
+#member-home #jj-shop #economy-items .jj-item-actions button{width:100%;min-width:0;min-height:44px;box-sizing:border-box;margin:0;padding:6px 4px;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;word-break:keep-all}
+/* Reserve identical space for the one-line and two-line preview labels. */
+#member-home #jj-shop #economy-items .jj-item-actions .jj-fitting-button{height:44px;min-height:44px;box-sizing:border-box;padding-block:4px;align-self:center;display:grid;place-content:center}
+#member-home #jj-shop #jj-shop-drop .drop-detail .jj-fitting-button{height:44px;min-height:44px;box-sizing:border-box}
 #member-home #jj-shop #economy-items .economy-item:has(.jj-item-actions button.on){border-color:#8ea66c;box-shadow:0 0 0 1px #8ea66c55;background:#f8faef}
 #member-home #jj-shop #jj-shophead{min-width:0;min-height:0;background:linear-gradient(130deg,#fffaf0,#f2e7d3);border:1px solid #e6d8bf;box-shadow:0 4px 14px #6e58350b;border-radius:18px;padding:12px}
 #member-home #jj-shop #jj-shophead .jj-shop-preview-info{min-width:0;overflow-wrap:anywhere}
@@ -1280,7 +1283,7 @@ body.jj-member-shell:not(.jj-online):not(.jj-practice) #member-home .jj-wallet{f
  #member-home #jj-shop #jj-preview-actions{justify-content:center}
  #member-home #jj-shop #economy-items,#member-home #jj-shop #jj-shop-drop #drop-live{grid-template-columns:repeat(auto-fill,minmax(min(100%,156px),1fr));gap:8px}
  #member-home #jj-shop #economy-items .economy-item>div:first-child svg{max-width:100%;height:auto}
- #member-home #jj-shop #economy-items .jj-item-actions button{min-height:36px}
+ #member-home #jj-shop #economy-items .jj-item-actions button{min-height:44px}
 }
 @media(max-width:600px){
  #member-home #jj-shop .jj-shop-layout{gap:12px}
