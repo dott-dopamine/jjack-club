@@ -1,0 +1,10 @@
+# Workshop V3 rollback pilot — 2026-12-16 KST
+
+- Existing read portal and normal workshop save/publish handlers remain unchanged.
+- Applied jjack_art_v3_workshop_rollback_pilot. New service-role-only test_ready/test_save RPCs enforce owner, unsold ordinary item, no saved design/history and revision zero. Compact save, publish, get, history and byte-for-byte restore execute inside a rolled-back subtransaction. Verified images remain in private Storage/registry; no product or sale state is changed by a successful pilot.
+- DB QA: existing eligible unsold mushroom item used with already verified wizard art; save/publish/history/restore and rollback passed. Existing item, stale revision, wrong owner rejected. Mushroom still has zero art/history rows. Current design count 36, history 122, verified image registry 73.
+- Separate jjack-art-write-v3 v2 deployed, JWT required; test_only required; preflight before upload, full readback, SHA-256 and immutable registration, rollback test RPC. No default production compact save enabled.
+- Frontend commit fbe93078445f42982ce4fff7a36f2cc437762580 on main. Collapsed V3 저장 검증 panel in workshop only for eligible new unsold unsaved items. Existing save/publish buttons unmodified. Explicit confirmation discloses that verified files can remain in private Storage. Error response carries trace ID; no tokens in UI or diagnostics.
+- Post-deployment HTTP: existing wizard V3 read 200 verified true, unauthenticated pilot 401. No 503 in these requests. Historic 503 root cause still unconfirmed.
+- GitHub Pages enabled; latest Pages build endpoint inaccessible from connector, actual rendered site not confirmed. Regression workflows started, results pending at initial check.
+- Next: owner logs in normally, opens workshop, selects eligible unsold unsaved item, adds image, expands V3 저장 검증 and clicks 저장 방식 검증. Do not provide credentials or tokens. Confirm success and item unchanged. Actual owner-authenticated upload with new file, PC/mobile device check and independent backup/restore remain pending. No original deletion or production DB compaction performed.
