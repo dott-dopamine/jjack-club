@@ -52,6 +52,16 @@ try{for(const [width,height] of [[320,568],[360,800],[375,667],[390,844],[412,91
  });
  await page.goto(url);await page.waitForFunction(()=>typeof jjPreviewLook==='function');
  await verifyStaffGrip(page);
+ await page.evaluate(()=>{
+  for(const look of [{},{bg:'sacred_tree_legendary_forest'},{bg:'night',color:'pink'}]){
+   const host=document.createElement('div');host.innerHTML=bird(look,96);
+   const svg=host.querySelector('svg.bird'),shadows=[...svg.querySelectorAll('.jj-ground-shadow')];
+   if(shadows.length!==3||shadows.some((e,i)=>e!==svg.children[i]))throw Error('contact shadow layer order');
+   if(shadows.some(e=>Math.abs(Number(e.getAttribute('cy'))-146)>1||Number(e.getAttribute('opacity'))<=0||Number(e.getAttribute('opacity'))>.25))throw Error('contact shadow geometry/opacity');
+   const base=svg.querySelector('use');if(!base||base.getAttribute('width')!=='156'||base.getAttribute('height')!=='156')throw Error('base avatar geometry changed');
+  }
+ });
+
  await page.evaluate(()=>{memberToken='qa-only';rememberMemberSession(memberToken);memberEpoch++;document.getElementById('member-home').classList.remove('hidden');document.getElementById('entry').classList.add('hidden');jjGo('shop',true)});
  await page.waitForFunction(()=>economyItems.length===5&&!economyBusy);
  const fit=()=>page.evaluate(()=>jjPreviewLook()), expectFit=async x=>assert.deepEqual(await fit(),x);
