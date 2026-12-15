@@ -1,0 +1,6 @@
+# Shop art batch loading — 2026-12-16 KST
+
+- Previous catalog scheduler used four concurrent per-item calls and repainted each card after individual completion. New separate member batch API accepts up to eight IDs, validates the same session and visibility as existing member RPC, hydrates compact refs only after authorization, and returns legacy-compatible art. The existing art portal remains unchanged.
+- Live HTTP request 40: six IDs in one request, HTTP 200, zero failed, unsold mushroom returned null. Request 41 invalid session HTTP 401.
+- Frontend main commit da128e475a746d307a7d29c7660db24512175559 uses two concurrent batches of up to eight, session-scoped IndexedDB reuse, in-flight deduplication, batch repaint, and existing individual fallback for failed items. Existing card layout unchanged. This reduces request count and staggered updates, does not guarantee instant display. Batch returns legacy data URI payloads; total transferred bytes and actual speedup not measured.
+- Browser workflows in progress at last check. GitHub Pages deployment and real PC/mobile rendering not independently verified. Existing compact-write rollout and original-data cleanup remain separate and pending.
