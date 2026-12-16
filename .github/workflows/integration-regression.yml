@@ -1,0 +1,39 @@
+name: Cross-service integration regression
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/integration-regression.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [game, honor, shop]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Game
+        if: matrix.suite == 'game'
+        run: |
+          node tests/shared-match-adapter.cjs
+          node tests/shared-match-browser.cjs
+      - name: Honor Tree
+        if: matrix.suite == 'honor'
+        run: node tests/honor-tree-browser.cjs
+      - name: Shop and art
+        if: matrix.suite == 'shop'
+        run: |
+          node --check economy-admin-pages.js
+          node tests/art-v3-workshop-save.cjs
+          node tests/art-storage-read.cjs
+          node tests/shop-fitting-browser.cjs
