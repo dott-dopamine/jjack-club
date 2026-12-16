@@ -9,6 +9,7 @@ on:
       - 'tests/art-storage-read.cjs'
       - 'tests/member-art-demand.cjs'
       - 'tests/member-navigation-performance.cjs'
+      - 'tests/catalog-availability-browser.cjs'
       - '.github/workflows/shop-fitting-room.yml'
   workflow_dispatch:
 permissions:
@@ -30,3 +31,4 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/shop-fitting-browser.cjs
       - run: node tests/member-navigation-performance.cjs
+      - run: node tests/catalog-availability-browser.cjs
