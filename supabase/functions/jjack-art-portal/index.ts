@@ -112,6 +112,9 @@ if(x.action==="member"){
 const r=await fetch(url+"/rest/v1/rpc/"+rpc,{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify(body)});
 if(!r.ok){const e=await r.json().catch(()=>({}));return send({ok:false,code:e.code==="42501"?"forbidden":"unavailable"},e.code==="42501"?403:503)}
 const d=await r.json();
+// A V3 response has already fetched and SHA-verified the actual bytes on the server.
+// Do not sign the same files for a second browser download. Legacy-only reads keep the opt-in manifest.
+let hydratedV3=false;
 // Authorized read only. Legacy traffic stays unchanged unless it explicitly asks for a V3 audit.
 if(d.ok&&["member","get","history_get"].includes(x.action)){
  const keys=x.action==="member"?["art"]:["draft","published"];
@@ -122,7 +125,7 @@ if(d.ok&&["member","get","history_get"].includes(x.action)){
   try{
    const raw=d[k];if(typeof raw!=="string")throw Error("invalid exact art");
    const a=JSON.parse(raw);
-   if(readerV3.isRef(a)){d[k]=await readerV3.hydrateExact(raw);checked++;}
+   if(readerV3.isRef(a)){d[k]=await readerV3.hydrateExact(raw);hydratedV3=true;checked++;}
    else{
     d[k]=a;
     if(x.storage_v3===true){try{d[k]=await readerV3.verifyLegacyExact(raw);checked++;}catch{auditFailed=true;}}
@@ -133,7 +136,7 @@ if(d.ok&&["member","get","history_get"].includes(x.action)){
 }
 
 // Opt-in only: existing member and administrator clients keep their exact legacy JSON format.
-if(d.ok&&x.storage===true&&["member","get","history_get"].includes(x.action)){
+if(d.ok&&x.storage===true&&!hydratedV3&&["member","get","history_get"].includes(x.action)){
  try{
   const keys=x.action==="member"?["art"]:["draft","published"],manifest:Record<string,unknown>={},signs=new Map<string,Promise<string>>();
   const sign=async(path:string)=>{
