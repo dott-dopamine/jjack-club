@@ -31,8 +31,8 @@ async function checkResponseLayout(page,label){
 }
 // Measure every seat, not just the self card, through draw/select/discard.
 async function checkHandLayout(page,label){
- const measure=()=>page.evaluate(()=>{const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10)};const h=document.getElementById('engine-hand');return {hand:rect(h),table:rect(document.querySelector('.jj-match-table')),status:rect(document.getElementById('engine-status')),middle:rect(document.querySelector('.jj-match-center>.engine-middle')),last:rect(document.querySelector('#engine-last>span:last-child')),seats:[...document.querySelectorAll('#engine-players .engine-person')].map(rect),tiles:[...h.querySelectorAll('.engine-pick')].map(rect),scroll:h.scrollHeight,client:h.clientHeight};});
- const fixed=(a,b,phase)=>{for(const k of ['hand','table','status','middle','last'])for(let i=0;i<4;i++)assert.ok(Math.abs(a[k][i]-b[k][i])<=1,label+' '+phase+' '+k+' moved '+JSON.stringify({a,b}));for(let n=0;n<a.seats.length;n++)for(let i=0;i<4;i++)assert.ok(Math.abs(a.seats[n][i]-b.seats[n][i])<=1,label+' '+phase+' seat '+n+' moved '+JSON.stringify({a,b}));};
+ const measure=()=>page.evaluate(()=>{const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10)};const h=document.getElementById('engine-hand');return {hand:rect(h),table:rect(document.querySelector('.jj-match-table')),status:rect(document.getElementById('engine-status')),middle:rect(document.querySelector('.jj-match-center>.engine-middle')),last:rect(document.querySelector('#engine-last>span:last-child')),seats:[...document.querySelectorAll('#engine-players .engine-person')].map(rect),tiles:[...h.querySelectorAll('.engine-pick')].map(rect),scroll:h.scrollHeight,client:h.clientHeight,notice:document.getElementById('live-match-msg').textContent,gridRows:getComputedStyle(document.querySelector('.jj-match-table')).gridTemplateRows};});
+ const fixed=(a,b,phase)=>{assert.equal(a.notice,'',label+' '+phase+' unexpected baseline notice');assert.equal(b.notice,'',label+' '+phase+' unexpected connection notice');for(const k of ['hand','table','status','middle','last'])for(let i=0;i<4;i++)assert.ok(Math.abs(a[k][i]-b[k][i])<=1,label+' '+phase+' '+k+' moved '+JSON.stringify({a,b}));for(let n=0;n<a.seats.length;n++)for(let i=0;i<4;i++)assert.ok(Math.abs(a.seats[n][i]-b.seats[n][i])<=1,label+' '+phase+' seat '+n+' moved '+JSON.stringify({a,b}));};
  const original=await page.evaluate(()=>structuredClone(jjViewMatch()));
  const drawId=await page.evaluate(()=>{const g=jjViewMatch();return Array.from({length:48},(_,i)=>i).find(i=>!g.hand.some(t=>t.id===i)&&i!==g.dora.id)});
  const set=async (phase,lastId=drawId)=>page.evaluate(({g,drawId,phase,lastId})=>{const next=structuredClone(g);if(phase==='discard'){next.phase='discard';next.drawn=drawId;next.hand.push({id:drawId});next.players.find(p=>p.seat===next.self).count++;next.wall_count--;}else if(phase==='after'){next.phase='response';next.can_pass=false;next.last={id:lastId,seat:next.self};next.players.find(p=>p.seat===next.self).discards.push({id:lastId});next.wall_count--;}if(jjPracticeState){jjPracticeState=next;jjPracticeSelected=null;}else{liveMatch=next;liveSelected=null;}renderMatchView();},{g:original,drawId,phase,lastId});
@@ -66,9 +66,16 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
    await page.route('**/*',route=>{
     if(route.request().url().startsWith(url+'/')||route.request().url().startsWith('data:'))return route.continue();
     calls.push(route.request().url());
-    if(matchFixture&&route.request().url().includes('jjack-match-portal')){
-     const body=route.request().postDataJSON();matchActions.push(body.action);
-     return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,match:matchFixture})});
+    if(route.request().url().includes('jjack-match-portal')){
+     const body=route.request().postDataJSON();
+     if(matchFixture){
+      matchActions.push(body.action);
+      return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,match:matchFixture})});
+     }
+     // The geometry phase directly supplies controlled snapshots. A background
+     // list poll must not inject a synthetic connection error or overwrite them.
+     // The later five-seat recovery phase still returns real fixture snapshots.
+     if(body.action==='list')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true})});
     }
     return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:false,code:'qa_blocked'})});
    });
@@ -108,6 +115,9 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
    await page.waitForFunction(()=>liveMatch&&document.getElementById('engine-dialog').open);
    assert.equal(await page.evaluate(()=>jjPracticeState),null);
    assert.equal(await page.locator('#engine-players .engine-person').count(),4);
+   await page.waitForFunction(()=>!liveBusy);
+   assert.equal(await page.evaluate(()=>liveRequest('list')),true,'geometry poll acknowledges controlled snapshot');
+   assert.equal(await page.locator('#live-match-msg').textContent(),'','normal poll must not show a connection error');
    const onlineGeom=await geom();
    await checkResponseLayout(page,'online '+width+'x'+height);
    await checkHandLayout(page,'online '+width+'x'+height);
