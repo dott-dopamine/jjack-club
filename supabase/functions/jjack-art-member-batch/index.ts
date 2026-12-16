@@ -60,6 +60,44 @@ function artReferenceReader(base:string,service:string){
  return {isRef,hydrate,verifyLegacy,hydrateExact,verifyLegacyExact};
 }
 
+// Verified, content-addressed V3 art only. The per-request authorized RPC must
+// succeed BEFORE this cache is consulted; exact ref text keys include the full
+// published metadata, so a new revision or visibility change cannot reuse stale art.
+// Bounded warm-isolate cache, never stored in the client or exposed as a public URL.
+const V3_CACHE_TTL=60_000,V3_CACHE_MAX_CHARS=4_000_000,V3_CACHE_MAX_ENTRIES=64,V3_MAX_INFLIGHT=32;
+const v3Cache=new Map<string,{art:any,expires:number,chars:number}>();
+const v3Inflight=new Map<string,Promise<any>>();
+let v3CacheChars=0;
+function evictV3(key:string){
+ const old=v3Cache.get(key);if(old){v3Cache.delete(key);v3CacheChars-=old.chars;}
+}
+function cacheV3(key:string,art:any){
+ const chars=key.length+JSON.stringify(art).length;
+ if(chars>V3_CACHE_MAX_CHARS)return;
+ const now=Date.now();
+ for(const [k,v] of v3Cache)if(v.expires<=now)evictV3(k);
+ evictV3(key);
+ while(v3Cache.size>=V3_CACHE_MAX_ENTRIES||v3CacheChars+chars>V3_CACHE_MAX_CHARS){
+  const first=v3Cache.keys().next();if(first.done)break;evictV3(first.value);
+ }
+ v3Cache.set(key,{art,expires:now+V3_CACHE_TTL,chars});v3CacheChars+=chars;
+}
+async function readVerifiedV3(refText:string,read:()=>Promise<any>){
+ if(typeof refText!=="string"||refText.length>120000)throw Error("invalid_reference_text");
+ const hit=v3Cache.get(refText);
+ if(hit&&hit.expires>Date.now()){
+  // Maintain LRU ordering without extending the original expiration.
+  v3Cache.delete(refText);v3Cache.set(refText,hit);return hit.art;
+ }
+ if(hit)evictV3(refText);
+ const pending=v3Inflight.get(refText);if(pending)return pending;
+ if(v3Inflight.size>=V3_MAX_INFLIGHT)return read();
+ // Cache only successful complete reads (including database codec integrity checks).
+ const work=read().then(art=>{cacheV3(refText,art);return art});
+ v3Inflight.set(refText,work);
+ try{return await work}finally{if(v3Inflight.get(refText)===work)v3Inflight.delete(refText)}
+}
+
 const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"apikey, authorization, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 Deno.serve(async(req:Request)=>{
  const send=(d:unknown,status=200)=>new Response(JSON.stringify(d),{status,headers});
@@ -79,7 +117,7 @@ Deno.serve(async(req:Request)=>{
   const d=await r.json();if(!d.ok)return send(d,d.code==="session_invalid"?401:d.code==="closed"?503:400);
   const reader=artReferenceReader(base,service),art=Object.create(null),failed=[];
   for(let i=0;i<items.length;i+=4)await Promise.all(items.slice(i,i+4).map(async id=>{
-   try{if(!Object.hasOwn(d.art,id))throw Error("missing");const raw=d.art[id];if(raw===null){art[id]=null;return}if(typeof raw!=="string")throw Error("invalid exact art");const a=JSON.parse(raw);art[id]=reader.isRef(a)?await reader.hydrateExact(raw):a;}catch{failed.push(id)}
+   try{if(!Object.hasOwn(d.art,id))throw Error("missing");const raw=d.art[id];if(raw===null){art[id]=null;return}if(typeof raw!=="string")throw Error("invalid exact art");const a=JSON.parse(raw);art[id]=reader.isRef(a)?await readVerifiedV3(raw,()=>reader.hydrateExact(raw)):a;}catch{failed.push(id)}
   }));
   return send({ok:true,art,failed});
  }catch{return send({ok:false,code:"unavailable"},503)}
