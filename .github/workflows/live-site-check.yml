@@ -1,0 +1,31 @@
+name: Live site verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/live-site-check.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: DNS and deployed HTML parity
+        run: |
+          set -eu
+          host=dott-dopamine.github.io
+          getent ahosts "$host"
+          for attempt in $(seq 1 12); do
+            if curl --fail --silent --show-error --location --max-time 20 "https://$host/jjack-club/?qa=${GITHUB_SHA}" -o /tmp/live-index.html; then
+              if cmp -s index.html /tmp/live-index.html; then
+                sha256sum index.html /tmp/live-index.html
+                echo "Live HTML matches checked-out source"
+                exit 0
+              fi
+            fi
+            sleep 10
+          done
+          echo "Live HTML could not be verified against source"
+          exit 1
