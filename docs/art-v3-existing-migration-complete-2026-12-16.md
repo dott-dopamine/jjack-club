@@ -6,3 +6,7 @@
 - Current published JSON size: original 2,563,389 bytes -> 13,633 bytes (~99.47% logical reduction). Physical database disk savings not yet measured; history and full archives deliberately retained. No image object, history row or entitlement deleted; no sale state changed.
 - No application code deployed or new authorization paths introduced. Original rollback remains possible by exact matching history revision/hash, without overwriting subsequent edits.
 - Remaining: real member-facing PC/mobile visual checks, measurement of actual DB size/loading, and owner-authenticated first new-product V3 upload/save/publish validation. Do not compact history or reclaim physical space without separate approval. External portable archive retention not independently confirmed.
+
+## Final read-only integrity and size measurement
+- Catalog and inventory fingerprints exactly match the pre-migration baseline in overall-qa-storage-baseline-2026-12-15.md; active honor approval hash mismatches: 0.
+- PostgreSQL physical allocation at post-check: entire database 39,513,235 bytes; current art table incl. TOAST/index 3,055,616 bytes; history table incl. TOAST/index 9,715,712 bytes. No comparable pre-migration physical measurement asserted; allocation is not equivalent to logical JSON bytes and includes preserved data/allocated pages.
