@@ -32,3 +32,7 @@
 - 지갑-원장 불일치, 중복 원장, 고아 인벤토리, 실제 회원 특별 업적 자격/보유 불일치, 활성 명예 승인 이미지 해시 불일치 각각 0. 명예 임시 권리 0건. honor_run_status last_success_at null, 연속 실패 0; cron reconcile 최근 1시간 성공 60건이나 실제 권리 지급/회수 실증과 구분.
 - 최근 1시간 cron 실패 0: 이미지 백업 4, Storage 동기화 12, 명예 reconcile/한정판/대전 timeout 각 60 성공. 일일 1주년/월간 마감은 해당 시간대 실행 0건.
 - 관리사무소의 단일 상품 시험 전환만 확인한 결과이며 전체 전환 완료 판정 아님. 최신 배포/자동 브라우저 및 실제 PC·모바일 검수 미완료. SQL 첫 조회 구문 오류는 읽기 전용 재조회로 해결. 운영 데이터/코드 변경 없음.
+
+## 2026-12-16 통합 자동 회귀 검수
+- 통합 workflow .github/workflows/integration-regression.yml 추가 커밋 8bae4518c3c8fa87315f59b235ff6bf7de407113. 기존 개별 검사 유지, 수동 실행 지원. run 49686033906 완료 success, game/shop/honor 3개 job 모두 success.
+- 로그 확인: 게임 12 viewport 5인 CPU 혼합 및 재접속 통과, 연습 어댑터 통과; 명예 원본 7/승인 9 레이어 10개 viewport 통과; 방앗간 9 viewport, V3 저장 및 Storage 12개 케이스 통과. 첫 compact 시험 이후 저장소 기준이며 운영 로그인/실기기 검증과 구분. 운영 코드/DB 변경 없음. 최신 Pages 배포 및 전체 compact 전환 후 재검수는 남음.
