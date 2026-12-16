@@ -36,3 +36,8 @@
 ## 2026-12-16 통합 자동 회귀 검수
 - 통합 workflow .github/workflows/integration-regression.yml 추가 커밋 8bae4518c3c8fa87315f59b235ff6bf7de407113. 기존 개별 검사 유지, 수동 실행 지원. run 49686033906 완료 success, game/shop/honor 3개 job 모두 success.
 - 로그 확인: 게임 12 viewport 5인 CPU 혼합 및 재접속 통과, 연습 어댑터 통과; 명예 원본 7/승인 9 레이어 10개 viewport 통과; 방앗간 9 viewport, V3 저장 및 Storage 12개 케이스 통과. 첫 compact 시험 이후 저장소 기준이며 운영 로그인/실기기 검증과 구분. 운영 코드/DB 변경 없음. 최신 Pages 배포 및 전체 compact 전환 후 재검수는 남음.
+
+## 2026-12-16 운영 사이트 직접 검증
+- 기존 작업 환경 DNS 실패를 우회하기 위해 독립 GitHub runner 검증 workflow 추가 (119d24711b1bca39e79e6f5c7d622c15638eda43).
+- run 49688489976 success: 운영 주소 IPv4/IPv6 DNS 조회, HTTPS 다운로드 및 checkout index.html 바이트 일치 확인. SHA256 153e47b8020adb7f256ad089cf496998b8d1cf26f84f6f1438f07ba196c98d6e. 기존 작업 환경 DNS 자체는 복구하지 않았으며 운영 사이트 장애는 독립 검사에서 재현되지 않음.
+- 운영 로그인, 외부 JS 전체 일치, 실물 PC/모바일 검수는 별도. 서비스 코드/DB 변경 없음.
