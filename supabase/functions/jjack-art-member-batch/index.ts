@@ -130,6 +130,16 @@ async function readVerifiedV3(refText:string,read:()=>Promise<any>){
  try{return await work}finally{if(v3Inflight.get(refText)===work)v3Inflight.delete(refText)}
 }
 
+// Revision fingerprints are computed only from the existing authorized RPC result.
+async function artVersion(raw:unknown){
+ if(raw!==null&&typeof raw!=="string")throw Error("invalid exact art");
+ return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw===null?"null":raw)))).map(n=>n.toString(16).padStart(2,"0")).join("");
+}
+function validKnown(x:any,limit:number){
+ if(x===undefined)return true;
+ return !!x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length<=limit&&Object.entries(x).every(([id,v])=>/^[A-Za-z0-9_-]{1,64}$/.test(id)&&typeof v==="string"&&/^[a-f0-9]{64}$/.test(v));
+}
+
 const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"apikey, authorization, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 Deno.serve(async(req:Request)=>{
  const send=(d:unknown,status=200)=>new Response(JSON.stringify(d),{status,headers});
@@ -143,18 +153,21 @@ Deno.serve(async(req:Request)=>{
   let x;try{x=JSON.parse(raw)}catch{return send({ok:false,code:"invalid"},400)}
   if(typeof x?.token!=="string"||!/^[0-9a-f]{64}$/.test(x.token))return send({ok:false,code:"session_invalid"},401);
   if(!Array.isArray(x.items)||x.items.length<1||x.items.length>8||x.items.some((i:unknown)=>typeof i!=="string"||!/^[A-Za-z0-9_-]{1,64}$/.test(i)))return send({ok:false,code:"invalid"},400);
+  if(!validKnown(x.known,8))return send({ok:false,code:"invalid"},400);
   const items=[...new Set<string>(x.items)];
   const r=await fetch(base+"/rest/v1/rpc/jjack_art_member_batch_exact",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({p_token:x.token,p_items:items}),signal:AbortSignal.timeout(10000)});
   if(!r.ok)return send({ok:false,code:"unavailable"},503);
   const d=await r.json();if(!d.ok)return send(d,d.code==="session_invalid"?401:d.code==="closed"?503:400);
-  const reader=artReferenceReader(base,service),art=Object.create(null),failed=[];
+  const reader=artReferenceReader(base,service),art=Object.create(null),failed=[],versions=Object.create(null),reuse=Object.create(null);
+  const compact=x.known!==undefined;
+  if(compact)await Promise.all(items.map(async id=>{if(Object.hasOwn(d.art,id))versions[id]=await artVersion(d.art[id]);}));
   // Register all cache misses synchronously, then batch-verify their restored bytes.
   // Existing cache hits and in-flight reads from other requests remain independently authorized.
   const work=items.map(async id=>{
-   try{if(!Object.hasOwn(d.art,id))throw Error("missing");const raw=d.art[id];if(raw===null){art[id]=null;return}if(typeof raw!=="string")throw Error("invalid exact art");const a=JSON.parse(raw);art[id]=reader.isRef(a)?await readVerifiedV3(raw,()=>reader.queueExact(raw)):a;}catch{failed.push(id)}
+   try{if(!Object.hasOwn(d.art,id))throw Error("missing");const raw=d.art[id];if(compact&&Object.hasOwn(x.known,id)&&x.known[id]===versions[id]){reuse[id]=versions[id];return}if(raw===null){art[id]=null;return}if(typeof raw!=="string")throw Error("invalid exact art");const a=JSON.parse(raw);art[id]=reader.isRef(a)?await readVerifiedV3(raw,()=>reader.queueExact(raw)):a;}catch{failed.push(id)}
   });
   await reader.flushExact();
   await Promise.all(work);
-  return send({ok:true,art,failed});
+  return send(compact?{ok:true,art,failed,versions,reuse}:{ok:true,art,failed});
  }catch{return send({ok:false,code:"unavailable"},503)}
 });

@@ -22,9 +22,9 @@ function harness(source,opts={}){
    return r?new Response(opts.failStorage===p?Buffer.alloc(r.bytes.length):r.bytes):new Response(null,{status:404});
   }
   const name=url.split('/').at(-1),body=JSON.parse(o.body);
-  if(name==='jjack_art_member_batch_exact'){
+  if(name==='jjack_art_member_batch_exact'||name==='jjack_honor_portal_exact'){
    auth++;if(body.p_token!==token)return Response.json({ok:false,code:'session_invalid'});
-   return Response.json({ok:true,art:Object.fromEntries(body.p_items.filter(id=>data.has(id)||id==='builtin').map(id=>[id,id==='builtin'?null:data.get(id).raw]))});
+   return Response.json({ok:true,...(body.p_period?{period:body.p_period,month:'2026-12',categories:{}}:{}),art:Object.fromEntries((body.p_items||[...data.keys()]).filter(id=>data.has(id)||id==='builtin').map(id=>[id,id==='builtin'?null:data.get(id).raw]))});
   }
   if(name==='jjack_art_reference_v3_unpack_text'){
    single++;await pause(8);try{return Response.json(decode(body.p_ref_text,body.p_images))}catch{return new Response(null,{status:400})}
@@ -35,9 +35,9 @@ function harness(source,opts={}){
   }
   throw Error('unexpected URL '+name);
  }
- const ctx={Deno:{env:{get:()=> 'https://fixture.invalid'},serve:f=>handle=f},fetch:mockFetch,Request,Response,AbortSignal,TextDecoder,Uint8Array,crypto:webcrypto,btoa,console};
+ const ctx={Deno:{env:{get:()=> 'https://fixture.invalid'},serve:f=>handle=f},fetch:mockFetch,Request,Response,AbortSignal,TextDecoder,TextEncoder,Uint8Array,crypto:webcrypto,btoa,console};
  vm.createContext(ctx);vm.runInContext(stripTypeScriptTypes(source),ctx);
- return {data,request:async (ids=records.map(r=>r.id),t=token)=>{const resp=await handle(new Request('https://fixture.invalid/fn',{method:'POST',body:JSON.stringify({token:t,items:ids})}));return {status:resp.status,data:await resp.json()}},stats:()=>({auth,storage,single,batch,maxConcurrent})};
+ return {data,request:async (ids=records.map(r=>r.id),t=token,extra={})=>{const resp=await handle(new Request('https://fixture.invalid/fn',{method:'POST',body:JSON.stringify({token:t,items:ids,...extra})}));return {status:resp.status,data:await resp.json()}},stats:()=>({auth,storage,single,batch,maxConcurrent})};
 }
 (async()=>{
  const newer=fs.readFileSync(process.argv[2]||require('node:path').resolve(__dirname,'../supabase/functions/jjack-art-member-batch/index.ts'),'utf8');
@@ -55,5 +55,16 @@ function harness(source,opts={}){
  const fallback=harness(newer,{noBatch:true});const legacy=await fallback.request();assert.deepEqual(legacy.data.art,fresh.data.art);assert.deepEqual(fallback.stats(),{auth:1,storage:8,single:8,batch:1,maxConcurrent:4});
  const shared=harness(newer);const both=await Promise.all([shared.request(['x0','x1']),shared.request(['x1','x2'])]);assert.equal(both[0].data.art.x1.front.image,both[1].data.art.x1.front.image);assert.equal(shared.stats().auth,2);assert.equal(shared.stats().storage,3);
  const missing=harness(newer);const hidden=await missing.request(['not-visible','builtin']);assert.deepEqual(hidden.data.failed,['not-visible']);assert.equal(hidden.data.art.builtin,null);assert.equal(missing.stats().batch,0);assert.equal(missing.stats().storage,0);
+ const compact=harness(newer);const ready=await compact.request(undefined,token,{known:{}});assert.equal(Object.keys(ready.data.versions).length,8);
+ const reused=await compact.request(undefined,token,{known:ready.data.versions});assert.equal(Object.keys(reused.data.art).length,0);assert.equal(Object.keys(reused.data.reuse).length,8);assert.equal(compact.stats().auth,2);assert.equal(compact.stats().storage,8);
+ compact.data.set('x1',make(1,1));const changed=await compact.request(['x1'],token,{known:ready.data.versions});assert.equal(changed.data.art.x1.front.pos[2],101);assert.notEqual(changed.data.versions.x1,ready.data.versions.x1);
+ const noAuth=await compact.request(['x0'],'b'.repeat(64),{known:ready.data.versions});assert.equal(noAuth.status,401);assert.equal(noAuth.data.reuse,undefined);
+ const hidden2=await compact.request(['not-visible'],token,{known:{'not-visible':'a'.repeat(64)}});assert.deepEqual(hidden2.data.failed,['not-visible']);assert.equal(Object.keys(hidden2.data.reuse).length,0);
+ const honor=harness(fs.readFileSync(require('node:path').resolve(__dirname,'../supabase/functions/jjack-honor-portal/index.ts'),'utf8'));
+ const header=await honor.request(undefined,token,{period:'monthly',summary:true});assert.equal(header.data.art_pending,true);assert.equal(Object.keys(header.data.art).length,0);assert.equal(honor.stats().storage,0);assert.equal(honor.stats().batch,0);assert.deepEqual(header.data.versions,ready.data.versions);
+ const full=await honor.request(undefined,token,{period:'monthly',known:{x0:header.data.versions.x0}});assert.equal(Object.keys(full.data.art).length,7);assert.equal(full.data.reuse.x0,header.data.versions.x0);assert.equal(honor.stats().storage,7);assert.equal(honor.stats().batch,1);
+ const onlyKnown=await honor.request(undefined,token,{period:'monthly',known:header.data.versions});assert.equal(Object.keys(onlyKnown.data.art).length,0);assert.equal(honor.stats().storage,7);
+ const rankDenied=await honor.request(undefined,'b'.repeat(64),{period:'monthly',summary:true});assert.equal(rankDenied.status,401);assert.equal(rankDenied.data.versions,undefined);
+ console.log('Verified summary without Storage reads; revision-matched reuse across authorized endpoints; changed art and invalid session isolation.');
  console.log(JSON.stringify({fresh:{...{auth:1,storage:8,single:0,batch:1,maxConcurrent:4}},warm:h.stats(),fallback:fallback.stats(),partialVerified:Object.keys(partial.data.art).length,concurrent:shared.stats(),passed:['exact old/new output (when baseline supplied)','authorization before cache','changed ref misses','codec row failure isolated','storage hash mismatch isolated','fallback with no repeat download','concurrent in-flight dedup','hidden and builtin no storage']},null,2));
 })().catch(e=>{console.error(e);process.exit(1)});
