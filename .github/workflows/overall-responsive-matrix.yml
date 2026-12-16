@@ -1,0 +1,36 @@
+name: Overall responsive viewport QA
+on:
+  push:
+    branches: ['qa/overall-responsive-matrix-20261216']
+    paths:
+      - 'tests/overall-responsive-matrix.cjs'
+      - '.github/workflows/overall-responsive-matrix.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit, firefox]
+    env:
+      QA_BROWSER: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - name: Install browser
+        run: npx playwright install --with-deps "$QA_BROWSER"
+      - run: node tests/overall-responsive-matrix.cjs
+      - name: Preserve layout result evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: responsive-${{ matrix.engine }}
+          path: qa-responsive-results/
+          if-no-files-found: warn
