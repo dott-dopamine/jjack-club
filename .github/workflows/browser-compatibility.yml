@@ -1,0 +1,131 @@
+name: Browser engine and deployed entry QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/browser-compatibility.yml']
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    env:
+      QA_BROWSER: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - name: Install browser and dependencies
+        id: install
+        run: |
+          for attempt in 1 2; do
+            if npx playwright install --with-deps "$QA_BROWSER"; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - name: Actual deployed public entry, no sign-in or writes
+        run: |
+          node <<'JS'
+          const assert=require('node:assert/strict');
+          const {devices,...engines}=require('playwright');
+          const name=process.env.QA_BROWSER;
+          const url='https://dott-dopamine.github.io/jjack-club/';
+          const statusUrl='https://rblwvzokyblnmmdscvsd.supabase.co/functions/v1/jjack-member-portal';
+          const mobile=name==='webkit'?devices['iPhone 13']:name==='chromium'?devices['Pixel 7']:{viewport:{width:390,height:844},hasTouch:true};
+          (async()=>{
+            const browser=await engines[name].launch({headless:true});
+            try{
+              for(const [label,settings] of [['desktop',{viewport:{width:1440,height:900}}],['mobile-profile',mobile]]){
+                const context=await browser.newContext({...settings,locale:'ko-KR',timezoneId:'Asia/Seoul'});
+                const errors=[],blocked=[];
+                try{
+                  await context.route('**/*',async route=>{
+                    const r=route.request(),method=r.method(),u=r.url();
+                    if(method==='GET'||method==='HEAD'||method==='OPTIONS')return route.continue();
+                    if(method==='POST'&&u===statusUrl){
+                      try{if(r.postDataJSON().action==='status')return route.continue();}catch{}
+                    }
+                    blocked.push(method+' '+new URL(u).pathname);
+                    return route.abort();
+                  });
+                  const page=await context.newPage();
+                  page.on('pageerror',e=>errors.push(e.message));
+                  const status=page.waitForResponse(r=>r.url()===statusUrl&&r.request().method()==='POST',{timeout:20000});
+                  const res=await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
+                  assert.ok(res.ok(),'HTTPS navigation');
+                  const sr=await status;
+                  assert.ok(sr.ok(),'public status endpoint HTTP '+sr.status());
+                  const state=await sr.json();
+                  assert.equal(typeof state.open,'boolean','valid status response');
+                  await page.locator('#entry').waitFor({state:'visible'});
+                  await page.waitForFunction(()=>!document.querySelector('#member-status').textContent.includes('확인 중'));
+                  assert.equal(await page.locator('#member-tab').getAttribute('aria-selected'),'true');
+                  if(state.open){
+                    await page.locator('#m-name').fill('검수참새');
+                    assert.equal(await page.locator('#m-name').inputValue(),'검수참새','Korean text field value');
+                    await page.locator('#m-name').fill('');
+                    assert.ok(await page.locator('#member-submit').isEnabled(),'login button enabled');
+                  }else{
+                    assert.ok(await page.locator('#member-submit').isDisabled(),'closed login blocked');
+                  }
+                  await page.locator('#owner-tab').click();
+                  assert.equal(await page.locator('#owner-tab').getAttribute('aria-selected'),'true');
+                  assert.ok(await page.locator('#owner-form').isVisible());
+                  assert.ok(await page.locator('#owner-submit').isVisible());
+                  assert.ok(await page.locator('#member-panel').isHidden());
+                  await page.locator('#member-tab').click();
+                  assert.equal(await page.locator('#member-tab').getAttribute('aria-selected'),'true');
+                  assert.ok(await page.locator('#owner-form').isHidden());
+                  const bounds=await page.locator('#entry').evaluate(el=>({left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,width:document.documentElement.clientWidth,mascot:el.querySelector('img').complete&&el.querySelector('img').naturalWidth>0}));
+                  assert.ok(bounds.left>=-1&&bounds.right<=bounds.width+1,'entry fits viewport '+JSON.stringify(bounds));
+                  assert.ok(bounds.mascot,'mascot image loaded');
+                  assert.deepEqual(blocked,[],'unexpected request blocked');
+                  assert.deepEqual(errors,[],'public entry JS errors');
+                  console.log(name+' '+label+' live HTTPS, public server status, login tabs, viewport, image; open='+state.open+'; no login submission');
+                }finally{await context.close();}
+              }
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - name: Prepare isolated engine-specific regression copies
+        id: copies
+        if: always() && steps.install.outcome == 'success'
+        run: |
+          node <<'JS'
+          const fs=require('node:fs');
+          const assert=require('node:assert/strict');
+          const engine=process.env.QA_BROWSER;
+          assert.ok(['chromium','firefox','webkit'].includes(engine));
+          for(const suite of ['shared-match','honor-tree','shop-fitting']){
+            const file='tests/'+suite+'-browser.cjs';
+            let src=fs.readFileSync(file,'utf8');
+            const decl="const {chromium}=require('playwright');";
+            assert.equal(src.split(decl).length,2,'expected one browser import '+file);
+            src=src.replace(decl,"const {"+engine+":chromium}=require('playwright');");
+            if(suite==='shared-match'){
+              const off="await page.evaluate(()=>window.dispatchEvent(new Event('offline')));";
+              const on="await page.evaluate(()=>window.dispatchEvent(new Event('online')));";
+              assert.equal(src.split(off).length,2,'expected one offline trigger');
+              assert.equal(src.split(on).length,2,'expected one online trigger');
+              src=src.replace(off,"await page.context().setOffline(true); await page.waitForFunction(()=>navigator.onLine===false&&document.getElementById('engine-draw').disabled);");
+              src=src.replace(on,"await page.context().setOffline(false); await page.waitForFunction(()=>navigator.onLine===true);");
+            }
+            fs.writeFileSync('tests/.qa-'+suite+'-browser.cjs',src);
+          }
+          JS
+      - name: Isolated game with browser-level network disconnection and recovery
+        if: always() && steps.copies.outcome == 'success'
+        run: node tests/.qa-shared-match-browser.cjs
+      - name: Isolated honor tree compatibility
+        if: always() && steps.copies.outcome == 'success' && matrix.engine != 'chromium'
+        run: node tests/.qa-honor-tree-browser.cjs
+      - name: Isolated shop compatibility
+        if: always() && steps.copies.outcome == 'success' && matrix.engine != 'chromium'
+        run: node tests/.qa-shop-fitting-browser.cjs
