@@ -1801,7 +1801,17 @@ const itemSlotLabel=i=>i?.id==='honor_score_eyes'?'특수 효과':i?.id==='honor
 async function economyApi(action,extra={}){if(!memberToken)throw Error('로그인 상태를 확인해 주세요.');const r=await fetch(BASE+'/functions/v1/jjack-economy-portal',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({action,token:memberToken,...extra}),cache:'no-store'});return await r.json().catch(()=>({ok:false,code:'unavailable'}))}
 function applyEconomy(d){economyBalance=Number(d.balance||0);economyOwned=Array.isArray(d.inventory)?d.inventory:[];economyEquipped=d.equipped&&typeof d.equipped==='object'?d.equipped:{};if(Array.isArray(d.items))economyItems=d.items;if(economyEquipped.bg&&artOverrides.has(economyEquipped.bg))storeMemberBg(economyEquipped.bg,artOverrides.get(economyEquipped.bg));else if(!economyEquipped.bg)clearMemberBgCache();$('member-balance').textContent=economyBalance.toLocaleString('ko-KR');$('member-inventory').textContent='서버 보유 아이템: '+economyOwned.length+'종';void fetchEquippedMemberArt();renderEconomy();void fetchMemberArt()}
 function jjEconomyRows(){return economyItems.filter(i=>economyTab==='closet'?economyOwned.includes(i.id):jjShopTab==='special'?i.special===true:i.available&&i.special!==true)}
-function renderEconomy(){const root=$('economy-items');root.replaceChildren();const av=$('account-avatar');av.className='avatar-view';av.innerHTML=bird(memberDisplayLook(economyEquipped),190);applySceneBackground(av,economyEquipped.bg);markMemberArtState(av,economyEquipped);const rows=jjEconomyRows();if(!rows.length){const n=document.createElement('p');n.textContent=economyTab==='closet'?'옷장이 비어 있어요.':jjShopTab==='special'?'아직 공개된 특별 업적 아이템이 없어요.':'표시할 상품이 없어요.';root.append(n)}for(const i of rows){if(!Object.hasOwn(slotNames,i.slot))continue;const card=document.createElement('div');card.className='economy-item';const preview=document.createElement('div');preview.dataset.jjArtItem=i.id;preview.dataset.jjArtSlot=i.slot;const look={[i.slot]:i.id};preview.innerHTML=bird(memberDisplayLook(look),96);if(i.slot==='bg')preview.dataset.jjBgItem=i.id;applySceneBackground(preview,i.slot==='bg'?i.id:null);markMemberArtState(preview,look);card.append(preview);const name=document.createElement('b');name.textContent=i.name;card.append(name);const meta=document.createElement('small');meta.textContent=itemSlotLabel(i)+' · '+i.rarity+' · '+Number(i.cost).toLocaleString('ko-KR')+'씨앗';card.append(meta);const b=document.createElement('button');const owned=economyOwned.includes(i.id),worn=economyEquipped[i.slot]===i.id;if(economyTab==='shop'&&i.special){b.textContent=i.honor?(owned?'명예 착용권 보유':'명예 조건 달성 시 지급'):(owned?'획득 완료':'업적 달성 시 자동 지급');b.disabled=true;}else if(economyTab==='shop'){b.textContent=owned?'보유 중':!i.available?'판매 준비 중':economyBalance<i.cost?'씨앗 부족':'구매';b.disabled=economyBusy||owned||!i.available||economyBalance<i.cost;b.onclick=()=>{if(confirm(i.name+' · '+Number(i.cost).toLocaleString('ko-KR')+'씨앗에 구매할까요?'))mutateEconomy('buy',{item:i.id,expected:Number(i.cost)})}}else{b.textContent=worn?'착용 해제':'착용';b.disabled=economyBusy;b.onclick=()=>mutateEconomy('equip',{slot:i.slot,item:worn?null:i.id})}card.append(b);root.append(card)}}
+const memberCatalogPaint=new WeakMap();
+function paintMemberCatalogCard(preview,item,slot){
+ const look={[slot]:item},held=memberCatalogArtHeld(item),failed=memberArtFailed.has(item),resolved=memberArtResolved.has(item),art=artOverrides.get(item),pending=held||memberArtPending(look);
+ const before=memberCatalogPaint.get(preview);
+ if(before&&before.item===item&&before.slot===slot&&before.pending===pending&&before.failed===failed&&(pending||before.art===art&&before.resolved===resolved))return;
+ if(slot==='bg')preview.dataset.jjBgItem=item;else delete preview.dataset.jjBgItem;
+ if(pending){const placeholder=document.createElement('div');placeholder.className='jj-portrait-card jj-art-pending';placeholder.style.setProperty('--portrait-width','96px');placeholder.setAttribute('data-art-label',failed&&!resolved?'이미지 재확인 필요':'이미지 확인 중');preview.replaceChildren(placeholder);}
+ else{preview.innerHTML=bird(memberDisplayLook(look),96);applySceneBackground(preview,slot==='bg'?item:null);markMemberArtState(preview,look);}
+ memberCatalogPaint.set(preview,{item,slot,art,resolved,pending,failed});
+}
+function renderEconomy(){const root=$('economy-items'),previews=new Map([...root.querySelectorAll('[data-jj-art-item]')].map(el=>[el.dataset.jjArtItem,el]));root.replaceChildren();const av=$('account-avatar');av.className='avatar-view';av.innerHTML=bird(memberDisplayLook(economyEquipped),190);applySceneBackground(av,economyEquipped.bg);markMemberArtState(av,economyEquipped);const rows=jjEconomyRows();if(!rows.length){const n=document.createElement('p');n.textContent=economyTab==='closet'?'옷장이 비어 있어요.':jjShopTab==='special'?'아직 공개된 특별 업적 아이템이 없어요.':'표시할 상품이 없어요.';root.append(n)}for(const i of rows){if(!Object.hasOwn(slotNames,i.slot))continue;const card=document.createElement('div');card.className='economy-item';const preview=previews.get(i.id)||document.createElement('div');preview.dataset.jjArtItem=i.id;preview.dataset.jjArtSlot=i.slot;paintMemberCatalogCard(preview,i.id,i.slot);card.append(preview);const name=document.createElement('b');name.textContent=i.name;card.append(name);const meta=document.createElement('small');meta.textContent=itemSlotLabel(i)+' · '+i.rarity+' · '+Number(i.cost).toLocaleString('ko-KR')+'씨앗';card.append(meta);const b=document.createElement('button');const owned=economyOwned.includes(i.id),worn=economyEquipped[i.slot]===i.id;if(economyTab==='shop'&&i.special){b.textContent=i.honor?(owned?'명예 착용권 보유':'명예 조건 달성 시 지급'):(owned?'획득 완료':'업적 달성 시 자동 지급');b.disabled=true;}else if(economyTab==='shop'){b.textContent=owned?'보유 중':!i.available?'판매 준비 중':economyBalance<i.cost?'씨앗 부족':'구매';b.disabled=economyBusy||owned||!i.available||economyBalance<i.cost;b.onclick=()=>{if(confirm(i.name+' · '+Number(i.cost).toLocaleString('ko-KR')+'씨앗에 구매할까요?'))mutateEconomy('buy',{item:i.id,expected:Number(i.cost)})}}else{b.textContent=worn?'착용 해제':'착용';b.disabled=economyBusy;b.onclick=()=>mutateEconomy('equip',{slot:i.slot,item:worn?null:i.id})}card.append(b);root.append(card)}}
 function economyError(d){return ({insufficient:'씨앗이 부족해요.',not_for_sale:'판매 중인 상품이 아니에요.',not_owned:'보유하지 않은 아이템이에요.',closed:'아직 회원 서비스 개방 전이에요.',unavailable:'서버 연결을 확인해 주세요.'})[d.code]||'요청을 처리하지 못했어요.'}
 async function mutateEconomy(action,extra={}){if(economyBusy||!memberToken)return;economyBusy=true;const my=memberEpoch;renderEconomy();try{let d=await economyApi(action,extra);if(my!==memberEpoch)return;if(d.code==='session_invalid'||d.code==='closed'){clearMember();$('member-msg').textContent='회원 이용 자격 또는 서비스 상태를 확인해 주세요.';return}if(d.code==='price_changed'){const fresh=await economyApi('catalog');if(my===memberEpoch&&fresh.ok)applyEconomy(fresh);if(my===memberEpoch)alert('상품 가격이 변경되어 결제하지 않았어요. 변경된 가격을 확인하고 다시 구매해 주세요.');return;}if(!d.ok)throw Error(economyError(d));applyEconomy(d);if(['buy','equip'].includes(action))jjHonorInvalidate();if(recordsOpen&&['buy','equip'].includes(action))loadRecords();$('profile-msg').textContent=action==='buy'?'구매 완료!':action==='equip'?'착용 상태 저장 완료':'서버 계정 확인 완료';}catch(e){if(my===memberEpoch)$('profile-msg').textContent=e.message||'서버 연결 실패'}finally{economyBusy=false;if(my===memberEpoch)renderEconomy()}}
 async function refreshEconomy(){if(!memberToken||economyBusy)return;const my=memberEpoch,t=memberToken;await mutateEconomy('catalog');if(my===memberEpoch&&t===memberToken)await fetchMemberArt()}
@@ -1925,10 +1935,11 @@ $('art-export').onclick=()=>{if(!artItem||!artDraft)return;const b=new Blob([JSO
 
 // Resolve published art once per in-flight item; update each card as its response arrives.
 function refreshMemberArtCard(item){
- for(const preview of $('economy-items').querySelectorAll('[data-jj-art-item]')){if(preview.dataset.jjArtItem!==item)continue;const slot=preview.dataset.jjArtSlot;if(!Object.hasOwn(slotNames,slot))continue;const look={[slot]:item};preview.innerHTML=bird(memberDisplayLook(look),96);applySceneBackground(preview,slot==='bg'?item:null);markMemberArtState(preview,look);}
+ if(memberCatalogArtHeld(item))return;
+ for(const preview of $('economy-items').querySelectorAll('[data-jj-art-item]')){if(preview.dataset.jjArtItem!==item)continue;const slot=preview.dataset.jjArtSlot;if(Object.hasOwn(slotNames,slot))paintMemberCatalogCard(preview,item,slot);}
 }
 function refreshMemberBackground(item){
- for(const preview of $('economy-items').querySelectorAll('[data-jj-bg-item]'))if(preview.dataset.jjBgItem===item){applySceneBackground(preview,item);markMemberArtState(preview,{bg:item});}
+ if(!memberCatalogArtHeld(item))for(const preview of $('economy-items').querySelectorAll('[data-jj-bg-item]'))if(preview.dataset.jjBgItem===item)paintMemberCatalogCard(preview,item,'bg');
  if(item===economyEquipped.bg){for(const el of [$('jj-home-avatar'),$('account-avatar')]){applySceneBackground(el,item);markMemberArtState(el,economyEquipped);}}
  const look=jjPreviewLook();
  if(item===look.bg){const el=$('jj-shop-avatar');applySceneBackground(el,item);markMemberArtState(el,look);}
@@ -2025,13 +2036,29 @@ async function fetchMemberArtBatch(ids,my,t){
    memberArtResolved.add(id);memberArtClearFailure(id);
    if(missing.includes(id))writeMemberArtCache(scope,id,art);
    if(id===economyEquipped.bg)storeMemberBg(id,art);
+   if(memberCatalogArtHeld(id))queueMemberCatalogDecode(memberCatalogArtJob,art);
   }
-  for(const id of own){refreshMemberArtCard(id);if(id===economyEquipped.bg||economyItems.some(i=>i.id===id&&i.slot==='bg'))refreshMemberBackground(id)}
+  for(const id of own){if(!memberCatalogArtHeld(id))refreshMemberArtCard(id);if(id===economyEquipped.bg||economyItems.some(i=>i.id===id&&i.slot==='bg'))refreshMemberBackground(id)}
  })();
  for(const id of own){const key=my+':'+id,job=work.then(()=>active()&&loaded.has(id),()=>false);memberArtRequests.set(key,job);job.finally(()=>{if(memberArtRequests.get(key)===job)memberArtRequests.delete(key);if(active())scheduleMemberArtRetry();})}
  await Promise.allSettled([work,...existing]);
 }
 // Fetch catalog artwork only when the member can actually see that catalog.
+// Present a complete healthy view together; keep slow/error requests bounded.
+function memberCatalogArtHeld(id){const job=memberCatalogArtJob;return !!job&&job.epoch===memberEpoch&&!job.revealed&&job.hold.has(id)}
+function queueMemberCatalogDecode(job,art){
+ if(typeof Image==='undefined'||!job||job.revealed||!safeArt(art))return;
+ for(const layer of [art.front,art.back])if(layer?.enabled!==false&&layer?.image&&!job.decoded.has(layer.image)){
+  job.decoded.add(layer.image);try{const image=new Image();image.src=layer.image;if(typeof image.decode==='function')job.decodes.push(image.decode().catch(()=>{}));}catch{}
+ }
+}
+function revealMemberCatalogArt(job){
+ if(job.revealed)return;job.revealed=true;clearTimeout(job.revealTimer);
+ const ids=[...job.hold];job.hold.clear();
+ if(job.epoch!==memberEpoch||job.token!==memberToken)return;
+ if(!['shop','closet'].includes(jjPage))return;
+ for(const id of ids)refreshMemberArtCard(id);
+}
 function memberCatalogVisibleIds(attempted=new Set()){
  if(!['shop','closet'].includes(jjPage)||(jjPage==='shop'&&jjShopTab==='limited'))return [];
  return [...new Set(jjEconomyRows().filter(i=>(jjCategory==='all'||i.slot===jjCategory)&&workshopArtItem(i)&&!memberArtResolved.has(i.id)&&!attempted.has(i.id)&&memberArtRetryReady(i.id)).map(i=>i.id))];
@@ -2039,13 +2066,14 @@ function memberCatalogVisibleIds(attempted=new Set()){
 function fetchMemberArt(){
  if(!memberToken||!economyItems.length||!memberCatalogVisibleIds().length)return Promise.resolve([]);
  const my=memberEpoch,t=memberToken;
- if(memberCatalogArtJob?.epoch===my){memberCatalogArtJob.rescan=true;return memberCatalogArtJob.promise;}
+ if(memberCatalogArtJob?.epoch===my){const job=memberCatalogArtJob;job.rescan=true;if(!job.revealed)for(const id of memberCatalogVisibleIds())job.hold.add(id);return job.promise;}
  const attempted=new Set();
  const next=()=>{
   const ids=memberCatalogVisibleIds(attempted).slice(0,8);
-  for(const id of ids)attempted.add(id);return ids;
+  for(const id of ids){attempted.add(id);if(!job.revealed)job.hold.add(id)}return ids;
  };
- const job={epoch:my,promise:null,rescan:false};memberCatalogArtJob=job;
+ const job={epoch:my,token:t,promise:null,rescan:false,hold:new Set(memberCatalogVisibleIds()),revealed:false,decoded:new Set(),decodes:[],revealTimer:null};memberCatalogArtJob=job;
+ job.revealTimer=setTimeout(()=>revealMemberCatalogArt(job),4000);
  // Large cold catalogs may use four existing 8-item requests in one staggered wave,
  // rather than waiting for two full response waves. No increase in total requests.
  // Keep two workers for smaller tabs and do not start extra workers on a quick navigation away.
@@ -2061,10 +2089,13 @@ function fetchMemberArt(){
   }
  })).then(async()=>{
   if(my===memberEpoch&&t===memberToken&&['shop','closet'].includes(jjPage)){
+   if(!job.revealed&&job.decodes.length){let timer;try{await Promise.race([Promise.allSettled(job.decodes),new Promise(resolve=>{timer=setTimeout(resolve,600)})])}finally{clearTimeout(timer)}}
+   revealMemberCatalogArt(job);
    if(economyItems.some(i=>i.slot==='color'&&artOverrides.has(i.id)))await prepareAvatarColorMasks();
    if(my===memberEpoch&&t===memberToken&&['shop','closet'].includes(jjPage))jjShopPreview();
   }
  }).finally(()=>{
+  revealMemberCatalogArt(job);
   if(memberCatalogArtJob===job)memberCatalogArtJob=null;
   if(my===memberEpoch&&t===memberToken){
    scheduleMemberArtRetry();
@@ -2521,7 +2552,7 @@ function jjAcquisitionLabel(i){
  }
  return economyOwned.includes(i.id)?'보유 중':'🌾 '+Number(i.cost).toLocaleString('ko-KR');
 }
-const jjOldEconomy=renderEconomy;renderEconomy=function(){if(jjPage==='rank'){jjScene($('jj-home-avatar'),economyEquipped,190);jjScene($('account-avatar'),economyEquipped,190);$('jj-game-wallet-value').textContent=economyBalance.toLocaleString('ko-KR');return}jjOldEconomy();jjScene($('jj-home-avatar'),economyEquipped,190);jjShopPreview();$('jj-game-wallet-value').textContent=economyBalance.toLocaleString('ko-KR');const root=$('economy-items'),rows=jjEconomyRows().filter(i=>Object.hasOwn(slotNames,i.slot)),cards=[...root.querySelectorAll('.economy-item')];cards.forEach((card,idx)=>{const i=rows[idx];if(!i)return;card.classList.toggle('hidden',jjCategory!=='all'&&i.slot!==jjCategory);const old=card.querySelector('button');if(!old)return;const meta=card.querySelector('small');if(meta){meta.className='jj-rarity '+({희귀:'rare',영웅:'epic',전설:'legend'}[i.rarity]||'');meta.textContent=(i.honor?'명예 아이템':i.special?'특별 업적':i.rarity)+' · '+itemSlotLabel(i);}const cost=roomNode('b',jjAcquisitionLabel(i),'price');if(i.special)cost.classList.add('jj-acquisition');if(economyTab==='shop'&&i.special&&!economyOwned.includes(i.id)){if(i.honor&&Array.isArray(i.honor_rules)&&i.honor_rules.length===0)old.textContent='지급 준비 중';else if(!i.honor&&(!jjAchievementRuleMatches(i)||!(typeof i.condition==='string'&&i.condition.trim())))old.textContent='지급 준비 중';}card.insertBefore(cost,old);const row=roomNode('div',null,'jj-item-actions');old.before(row);const selected=jjPreviewSelected(i.slot,i.id);const b=jjPreviewButton(selected?'미리보기 해제':'미리보기',()=>jjPreviewToggle(i),selected);row.append(b,old);old.classList.add('primary');});root.classList.toggle('hidden',jjPage==='shop'&&jjShopTab==='limited');scheduleMemberArtRetry();};
+const jjOldEconomy=renderEconomy;renderEconomy=function(){if(!['shop','closet'].includes(jjPage)){jjScene($('jj-home-avatar'),economyEquipped,190);jjScene($('account-avatar'),economyEquipped,190);$('jj-game-wallet-value').textContent=economyBalance.toLocaleString('ko-KR');return}jjOldEconomy();jjScene($('jj-home-avatar'),economyEquipped,190);jjShopPreview();$('jj-game-wallet-value').textContent=economyBalance.toLocaleString('ko-KR');const root=$('economy-items'),rows=jjEconomyRows().filter(i=>Object.hasOwn(slotNames,i.slot)),cards=[...root.querySelectorAll('.economy-item')];cards.forEach((card,idx)=>{const i=rows[idx];if(!i)return;card.classList.toggle('hidden',jjCategory!=='all'&&i.slot!==jjCategory);const old=card.querySelector('button');if(!old)return;const meta=card.querySelector('small');if(meta){meta.className='jj-rarity '+({희귀:'rare',영웅:'epic',전설:'legend'}[i.rarity]||'');meta.textContent=(i.honor?'명예 아이템':i.special?'특별 업적':i.rarity)+' · '+itemSlotLabel(i);}const cost=roomNode('b',jjAcquisitionLabel(i),'price');if(i.special)cost.classList.add('jj-acquisition');if(economyTab==='shop'&&i.special&&!economyOwned.includes(i.id)){if(i.honor&&Array.isArray(i.honor_rules)&&i.honor_rules.length===0)old.textContent='지급 준비 중';else if(!i.honor&&(!jjAchievementRuleMatches(i)||!(typeof i.condition==='string'&&i.condition.trim())))old.textContent='지급 준비 중';}card.insertBefore(cost,old);const row=roomNode('div',null,'jj-item-actions');old.before(row);const selected=jjPreviewSelected(i.slot,i.id);const b=jjPreviewButton(selected?'미리보기 해제':'미리보기',()=>jjPreviewToggle(i),selected);row.append(b,old);old.classList.add('primary');});root.classList.toggle('hidden',jjPage==='shop'&&jjShopTab==='limited');scheduleMemberArtRetry();};
 // Keep the visible outfit unchanged until all existing equip requests have settled.
 let jjClosetResetBusy=false;
 async function jjResetCloset(){

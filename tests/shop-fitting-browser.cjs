@@ -42,11 +42,13 @@ const drop={id:'qa_drop',item:'qa_bg',name:'테스트 한정 배경',slot:'bg',r
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true});
 try{for(const [width,height] of [[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[768,1024],[1024,768],[1440,900]]){
  const page=await browser.newPage({viewport:{width,height},hasTouch:width<1100,deviceScaleFactor:1});const errors=[],mutations=[];let remaining=2,dropReads=0;
+ const staggered=width===390,activeCatalog=staggered?{...catalog,items:[...items,...Array.from({length:10},(_,i)=>item('qa_wave_'+i,'일괄 검수 '+i,'hat'))]}:catalog;
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>{const u=route.request().url();if(u.startsWith(url+'/')||u.startsWith('data:'))return route.continue();
  let body={};try{body=route.request().postDataJSON()||{}}catch{};let out={ok:false,code:'qa_blocked'};
- if(u.includes('jjack-economy-portal')){if(body.action==='catalog')out=catalog;else mutations.push(body.action);}
+ if(u.includes('jjack-economy-portal')){if(body.action==='catalog')out=activeCatalog;else mutations.push(body.action);}
  if(u.includes('jjack-drop-portal')){if(body.action==='list'){dropReads++;out={ok:true,drop:{...drop,remaining},announcements:[]}}else mutations.push(body.action);}
+ if(u.includes('jjack-art-member-batch')){if(staggered&&body.items.some(id=>id.startsWith('qa_wave_'))){const slow=body.items.includes('qa_wave_9');return new Promise(resolve=>setTimeout(()=>resolve(route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,art:Object.fromEntries(body.items.map(id=>[id,{front:{image,pos:[0,0,156,156]},back:null}]))})})),slow?900:100));}out={ok:true,art:Object.fromEntries((body.items||[]).map(id=>[id,{front:{image,pos:[0,0,156,156]},back:null}]))};}
  if(u.includes('jjack-art-portal'))out={ok:true,art:{front:{image,pos:body.item==='qa_bg'?[-5,-38,166,194]:[0,0,156,156]},back:null}};
  return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(out)});
  });
@@ -63,7 +65,17 @@ try{for(const [width,height] of [[320,568],[360,800],[375,667],[390,844],[412,91
  });
 
  await page.evaluate(()=>{memberToken='qa-only';rememberMemberSession(memberToken);memberEpoch++;document.getElementById('member-home').classList.remove('hidden');document.getElementById('entry').classList.add('hidden');jjGo('shop',true)});
- await page.waitForFunction(()=>economyItems.length===5&&!economyBusy);
+ await page.waitForFunction(n=>economyItems.length===n&&!economyBusy,activeCatalog.items.length);
+ if(staggered){
+  await page.waitForFunction(()=>memberArtResolved.has('qa_wave_0')&&!memberArtResolved.has('qa_wave_9'));
+  assert.equal(await page.locator('[data-jj-art-item="qa_wave_0"] .jj-art-pending').count(),1,'fast batch must wait, no early art flash');
+  assert.equal(await page.locator('[data-jj-art-item="qa_wave_0"] svg.bird').count(),0,'no temporary default bird');
+  await page.waitForFunction(()=>!memberCatalogArtJob&&memberArtResolved.has('qa_wave_9'));
+  assert.equal(await page.locator('[data-jj-art-item^="qa_wave_"] .jj-art-pending').count(),0);
+  assert.equal(await page.locator('[data-jj-art-item^="qa_wave_"] svg.bird').count(),10);
+  assert.ok(await page.evaluate(()=>{const preview=document.querySelector('[data-jj-art-item="qa_wave_0"]'),bird=preview.querySelector('svg');renderEconomy();return document.querySelector('[data-jj-art-item="qa_wave_0"]')===preview&&preview.querySelector('svg')===bird;}),'refresh should keep the decoded preview node');
+  console.log('390px coherent cold reveal and stable image refresh passed');
+ }
  const fit=()=>page.evaluate(()=>jjPreviewLook()), expectFit=async x=>assert.deepEqual(await fit(),x);
  const tryItem=async name=>page.locator('#economy-items .economy-item').filter({has:page.getByText(name,{exact:true})}).getByRole('button',{name:'미리보기',exact:true}).click();
  await tryItem('테스트 모자');await tryItem('테스트 의상');await expectFit({hat:'qa_hat',clothes:'qa_coat'});
