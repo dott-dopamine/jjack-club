@@ -29,7 +29,7 @@ async function testViewport(browser,v){
  const ctx=await browser.newContext({viewport:v,hasTouch:mobile||tablet,isMobile:engine!=='firefox'&&(mobile||tablet),deviceScaleFactor:1,serviceWorkers:'block',locale:'ko-KR'});
  const page=await ctx.newPage();page.setDefaultTimeout(16000);
  const errors=[],blocked=[],report={engine,viewport:label,checks:[],errors,blocked};
- page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.dismiss());
+ page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.message().includes('로그아웃할까요?')?d.accept():d.dismiss());
  const local='http://127.0.0.1:'+server.address().port;
  await ctx.route('**/*',async r=>{
   const req=r.request(),u=req.url(),method=req.method(),headers={'access-control-allow-origin':'*','access-control-allow-headers':'apikey,authorization,content-type','access-control-allow-methods':'POST,OPTIONS'};
