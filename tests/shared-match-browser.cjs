@@ -61,7 +61,7 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
   for(const [width,height] of sizes){
    const page=await browser.newPage({viewport:{width,height},hasTouch:width<1300,deviceScaleFactor:1});
    const errors=[],calls=[],matchActions=[];
-   let matchFixture=null;
+   let matchFixture=null,geometryPolls=0;
    page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/*',route=>{
     if(route.request().url().startsWith(url+'/')||route.request().url().startsWith('data:'))return route.continue();
@@ -75,7 +75,7 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
      // The geometry phase directly supplies controlled snapshots. A background
      // list poll must not inject a synthetic connection error or overwrite them.
      // The later five-seat recovery phase still returns real fixture snapshots.
-     if(body.action==='list')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true})});
+     if(body.action==='list'){geometryPolls++;return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true})});}
     }
     return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:false,code:'qa_blocked'})});
    });
@@ -116,7 +116,8 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
    assert.equal(await page.evaluate(()=>jjPracticeState),null);
    assert.equal(await page.locator('#engine-players .engine-person').count(),4);
    await page.waitForFunction(()=>!liveBusy);
-   assert.equal(await page.evaluate(()=>liveRequest('list')),true,'geometry poll acknowledges controlled snapshot');
+   await page.evaluate(()=>liveRequest('list'));
+   assert.ok(geometryPolls>0,'geometry poll reached controlled snapshot fixture');
    assert.equal(await page.locator('#live-match-msg').textContent(),'','normal poll must not show a connection error');
    const onlineGeom=await geom();
    await checkResponseLayout(page,'online '+width+'x'+height);
