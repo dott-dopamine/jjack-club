@@ -1,0 +1,35 @@
+name: Live room and game portrait QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/remote-portrait-live-browser.cjs'
+      - '.github/workflows/remote-portrait-live-qa.yml'
+permissions:
+  contents: read
+jobs:
+  portrait:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    env:
+      QA_BROWSER: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - name: Install browser
+        run: |
+          for attempt in 1 2; do
+            if npx playwright install --with-deps "$QA_BROWSER"; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - name: Live frontend, isolated API, no actual login or writes
+        run: node tests/remote-portrait-live-browser.cjs
