@@ -2045,7 +2045,15 @@ function fetchMemberArt(){
   for(const id of ids)attempted.add(id);return ids;
  };
  const job={epoch:my,promise:null,rescan:false};memberCatalogArtJob=job;
- job.promise=Promise.all(Array.from({length:2},async()=>{
+ // Large cold catalogs may use four existing 8-item requests in one staggered wave,
+ // rather than waiting for two full response waves. No increase in total requests.
+ // Keep two workers for smaller tabs and do not start extra workers on a quick navigation away.
+ const wide=jjPage==='shop'&&jjShopTab==='normal'&&jjCategory==='all'&&memberCatalogVisibleIds().length>=25;
+ job.promise=Promise.all(Array.from({length:wide?4:2},async(_,worker)=>{
+  if(worker>=2){
+   await new Promise(resolve=>setTimeout(resolve,250));
+   if(my!==memberEpoch||t!==memberToken||jjPage!=='shop'||jjShopTab!=='normal'||jjCategory!=='all'||document.hidden)return;
+  }
   while(my===memberEpoch&&t===memberToken){
    const ids=next();if(!ids.length)return;
    await fetchMemberArtBatch(ids,my,t);
