@@ -42,22 +42,54 @@ function artReferenceReader(base:string,service:string){
   return await hydrate(ref);
  }
  // The source text must be supplied only by an authorized server read, never the client.
- async function hydrateExact(refText:string){
+ async function prepareExact(refText:string){
   if(typeof refText!=="string"||refText.length>120000)throw Error("invalid_reference_text");
   const ref=JSON.parse(refText);
   if(!isRef(ref)||!ref.files||typeof ref.files!=="object"||Array.isArray(ref.files))throw Error("invalid_reference");
   const entries=Object.entries(ref.files);if(entries.length>2)throw Error("invalid_reference");
-  const images=Object.fromEntries(await Promise.all(entries.map(async([path,n])=>[path,await download(path,n as number)])));
-  const raw=await rpc("jjack_art_reference_v3_unpack_text",{p_ref_text:refText,p_images:images});
+  return Object.fromEntries(await Promise.all(entries.map(async([path,n])=>[path,await download(path,n as number)])));
+ }
+ function parseExact(raw:unknown){
   if(typeof raw!=="string")throw Error("invalid_restore");
   const art=JSON.parse(raw);if(!art||typeof art!=="object"||Array.isArray(art))throw Error("invalid_restore");
   return art;
+ }
+ async function hydrateExact(refText:string){
+  const images=await prepareExact(refText);
+  return parseExact(await rpc("jjack_art_reference_v3_unpack_text",{p_ref_text:refText,p_images:images}));
+ }
+ type ExactJob={refText:string,resolve:(art:any)=>void,reject:(reason:unknown)=>void};
+ const queued:ExactJob[]=[];
+ function queueExact(refText:string){
+  return new Promise<any>((resolve,reject)=>queued.push({refText,resolve,reject}));
+ }
+ async function flushExact(){
+  const jobs=queued.splice(0),ready:{job:ExactJob,images:Record<string,string>}[]=[];
+  // Same maximum of four concurrently preparing items as v3. Only the codec HTTP calls are combined.
+  for(let i=0;i<jobs.length;i+=4)await Promise.all(jobs.slice(i,i+4).map(async job=>{
+   try{ready.push({job,images:await prepareExact(job.refText)})}catch(e){job.reject(e)}
+  }));
+  if(!ready.length)return;
+  let result:unknown;
+  try{
+   result=await rpc("jjack_art_reference_v3_unpack_batch",{p_entries:ready.map(({job,images})=>({ref_text:job.refText,images}))});
+   if(!Array.isArray(result)||result.length!==ready.length)throw Error("invalid_batch_restore");
+  }catch{
+   // Rollout/transport fallback uses the exact same codec and already verified bytes.
+   // No extra Storage download; preserve the existing per-item failure semantics.
+   for(let i=0;i<ready.length;i+=4)await Promise.all(ready.slice(i,i+4).map(async({job,images})=>{
+    try{job.resolve(parseExact(await rpc("jjack_art_reference_v3_unpack_text",{p_ref_text:job.refText,p_images:images})))}catch(e){job.reject(e)}
+   }));
+   return;
+  }
+  const rows=result as unknown[];
+  ready.forEach(({job},i)=>{try{job.resolve(parseExact(rows[i]))}catch(e){job.reject(e)}});
  }
  async function verifyLegacyExact(artText:string){
   const refText=await rpc("jjack_art_reference_v3_pack_text",{p_art_text:artText});
   return await hydrateExact(refText);
  }
- return {isRef,hydrate,verifyLegacy,hydrateExact,verifyLegacyExact};
+ return {isRef,hydrate,verifyLegacy,hydrateExact,verifyLegacyExact,queueExact,flushExact};
 }
 
 // Verified, content-addressed V3 art only. The per-request authorized RPC must
@@ -116,9 +148,13 @@ Deno.serve(async(req:Request)=>{
   if(!r.ok)return send({ok:false,code:"unavailable"},503);
   const d=await r.json();if(!d.ok)return send(d,d.code==="session_invalid"?401:d.code==="closed"?503:400);
   const reader=artReferenceReader(base,service),art=Object.create(null),failed=[];
-  for(let i=0;i<items.length;i+=4)await Promise.all(items.slice(i,i+4).map(async id=>{
-   try{if(!Object.hasOwn(d.art,id))throw Error("missing");const raw=d.art[id];if(raw===null){art[id]=null;return}if(typeof raw!=="string")throw Error("invalid exact art");const a=JSON.parse(raw);art[id]=reader.isRef(a)?await readVerifiedV3(raw,()=>reader.hydrateExact(raw)):a;}catch{failed.push(id)}
-  }));
+  // Register all cache misses synchronously, then batch-verify their restored bytes.
+  // Existing cache hits and in-flight reads from other requests remain independently authorized.
+  const work=items.map(async id=>{
+   try{if(!Object.hasOwn(d.art,id))throw Error("missing");const raw=d.art[id];if(raw===null){art[id]=null;return}if(typeof raw!=="string")throw Error("invalid exact art");const a=JSON.parse(raw);art[id]=reader.isRef(a)?await readVerifiedV3(raw,()=>reader.queueExact(raw)):a;}catch{failed.push(id)}
+  });
+  await reader.flushExact();
+  await Promise.all(work);
   return send({ok:true,art,failed});
  }catch{return send({ok:false,code:"unavailable"},503)}
 });
