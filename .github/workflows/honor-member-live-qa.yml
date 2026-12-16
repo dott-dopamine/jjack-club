@@ -1,0 +1,30 @@
+name: Live member honor wardrobe QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/honor-member-live-qa.yml'
+      - 'tests/honor-member-live-browser.cjs'
+permissions:
+  contents: read
+jobs:
+  member-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - name: Test actual deployed UI with isolated fixture API and verified approved artwork
+        run: node tests/honor-member-live-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: honor-member-preview
+          path: qa-honor-output/
+          if-no-files-found: ignore
+          retention-days: 7
