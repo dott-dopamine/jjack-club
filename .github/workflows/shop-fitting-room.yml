@@ -10,6 +10,7 @@ on:
       - 'tests/member-art-demand.cjs'
       - 'tests/member-navigation-performance.cjs'
       - 'tests/catalog-availability-browser.cjs'
+      - 'tests/member-login-readiness-browser.cjs'
       - '.github/workflows/shop-fitting-room.yml'
   workflow_dispatch:
 permissions:
@@ -32,3 +33,4 @@ jobs:
       - run: node tests/shop-fitting-browser.cjs
       - run: node tests/member-navigation-performance.cjs
       - run: node tests/catalog-availability-browser.cjs
+      - run: node tests/member-login-readiness-browser.cjs
