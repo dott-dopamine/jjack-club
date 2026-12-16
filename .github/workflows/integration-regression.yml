@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/integration-regression.yml'
+      - 'docs/art-v3-existing-migration-complete-*.md'
 permissions:
   contents: read
 jobs:
