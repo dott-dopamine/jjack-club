@@ -91,6 +91,21 @@ if(x.action==="member"){
    let bin;try{bin=atob(img.split(",")[1])}catch{return send({ok:false,code:"invalid_art"},400)}
    if(img.startsWith("data:image/png")?!(bin.startsWith("\x89PNG\r\n\x1a\n")):!(bin.startsWith("RIFF")&&bin.slice(8,12)==="WEBP"))return send({ok:false,code:"invalid_art"},400);
   }
+  // Existing workshop save button: use the owner-only V3 writer for eligible new/V3 items.
+  // Forward the original user JWT; the writer rechecks owner, revision, art and backup.
+  const ready=await fetch(url+"/rest/v1/rpc/jjack_art_v3_controlled_ready",{method:"POST",headers:{apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify({p_actor:user.id,p_item:x.item,p_revision:x.revision}),signal:AbortSignal.timeout(8000)});
+  if(!ready.ok)return send({ok:false,code:"unavailable"},503);
+  const eligible=await ready.json();
+  if(typeof eligible!=="boolean")return send({ok:false,code:"unavailable"},503);
+  if(eligible){
+   // Never fall back to a legacy write after a V3 request: the save may already have committed.
+   try{
+    const v3=await fetch(url+"/functions/v1/jjack-art-write-v3",{method:"POST",headers:{apikey:anon,Authorization:auth,"Content-Type":"application/json"},body:JSON.stringify({action:"save",storage_v3_write:true,test_only:false,commit_new:true,item:x.item,payload:x.payload,revision:x.revision}),signal:AbortSignal.timeout(90000)});
+    const result=await v3.json();
+    if(!result||typeof result.ok!=="boolean")return send({ok:false,code:"save_outcome_unknown"},503);
+    return send(result,v3.status);
+   }catch{return send({ok:false,code:"save_outcome_unknown"},503);}
+  }
  }
  rpc=["get","history_get"].includes(x.action)?"jjack_art_admin_read_exact":"jjack_art_admin";body={p_actor:user.id,p_action:x.action,p_item:x.item??null,p_payload:["save","create","sale"].includes(x.action)?x.payload:null,p_revision:x.revision??null};
 }
