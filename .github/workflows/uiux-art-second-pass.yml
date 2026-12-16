@@ -1,0 +1,35 @@
+name: UIUX second-pass artwork QA
+on:
+  push:
+    branches: ['qa/uiux-art-second-pass-20261216']
+    paths:
+      - 'tests/uiux-art-second-pass.cjs'
+      - '.github/workflows/uiux-art-second-pass.yml'
+      - 'index.html'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit, firefox]
+    env:
+      QA_BROWSER: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - name: Install browser
+        run: |
+          for attempt in 1 2; do
+            if npx playwright install --with-deps "$QA_BROWSER"; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - run: node tests/uiux-art-second-pass.cjs
