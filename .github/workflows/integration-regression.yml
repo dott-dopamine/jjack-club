@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/integration-regression.yml'
       - 'docs/art-v3-existing-migration-complete-*.md'
+      - 'tests/shared-match-browser.cjs'
 permissions:
   contents: read
 jobs:
