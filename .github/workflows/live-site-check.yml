@@ -29,3 +29,55 @@ jobs:
           done
           echo "Live HTML could not be verified against source"
           exit 1
+      - name: Deployed same-origin external script parity
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import urljoin, urlsplit, unquote
+          from hashlib import sha256
+          import subprocess
+          import tempfile
+
+          base = "https://dott-dopamine.github.io/jjack-club/"
+          root = Path.cwd().resolve()
+          site = urlsplit(base)
+
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.urls = []
+              def handle_starttag(self, tag, attrs):
+                  src = dict(attrs).get("src")
+                  if tag == "script" and src:
+                      self.urls.append(urljoin(base, src))
+
+          parser = Scripts()
+          parser.feed(Path("/tmp/live-index.html").read_text(encoding="utf-8"))
+          checked = 0
+          for url in dict.fromkeys(parser.urls):
+              parts = urlsplit(url)
+              if (parts.scheme, parts.netloc) != (site.scheme, site.netloc):
+                  print(f"Third-party script (not repository-owned): {url}")
+                  continue
+              if not parts.path.startswith(site.path):
+                  raise SystemExit(f"Same-origin script is outside site root: {url}")
+              source = (root / unquote(parts.path[len(site.path):])).resolve()
+              if not source.is_relative_to(root) or not source.is_file():
+                  raise SystemExit(f"Missing repository script: {url}")
+              with tempfile.TemporaryDirectory() as tmp:
+                  deployed = Path(tmp) / "script.js"
+                  subprocess.run(["curl", "--fail", "--silent", "--show-error",
+                                  "--location", "--max-time", "20", url, "-o", str(deployed)],
+                                 check=True)
+                  expected = source.read_bytes()
+                  actual = deployed.read_bytes()
+                  if expected != actual:
+                      raise SystemExit(f"Live script differs: {source.relative_to(root)}")
+                  print(f"OK {source.relative_to(root)} sha256={sha256(actual).hexdigest()}",
+                        flush=True)
+                  checked += 1
+          if not checked:
+              raise SystemExit("No same-origin external scripts were checked")
+          print(f"Verified {checked} same-origin external script(s)")
+          PY
