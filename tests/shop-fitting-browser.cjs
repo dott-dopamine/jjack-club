@@ -39,7 +39,7 @@ async function verifyStaffGrip(page){
 
 const equipped={hat:'qa_base'},catalog={ok:true,items,inventory:['qa_base'],equipped,balance:999};
 const drop={id:'qa_drop',item:'qa_bg',name:'테스트 한정 배경',slot:'bg',rarity:'전설',cost:50,quantity:2,remaining:2,ends_at:'2099-12-31T00:00:00Z'};
-(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true});
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port,browser=await chromium.launch({headless:true,...(process.env.JJ_QA_CHROMIUM_PATH?{executablePath:process.env.JJ_QA_CHROMIUM_PATH,args:['--no-sandbox']}: {})});
 try{for(const [width,height] of [[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[768,1024],[1024,768],[1440,900]]){
  const page=await browser.newPage({viewport:{width,height},hasTouch:width<1100,deviceScaleFactor:1});const errors=[],mutations=[];let remaining=2,dropReads=0;
  const staggered=width===390,activeCatalog=staggered?{...catalog,items:[...items,...Array.from({length:10},(_,i)=>item('qa_wave_'+i,'일괄 검수 '+i,'hat'))]}:catalog;
@@ -68,13 +68,15 @@ try{for(const [width,height] of [[320,568],[360,800],[375,667],[390,844],[412,91
  await page.waitForFunction(n=>economyItems.length===n&&!economyBusy,activeCatalog.items.length);
  if(staggered){
   await page.waitForFunction(()=>memberArtResolved.has('qa_wave_0')&&!memberArtResolved.has('qa_wave_9'));
-  assert.equal(await page.locator('[data-jj-art-item="qa_wave_0"] .jj-art-pending').count(),1,'fast batch must wait, no early art flash');
-  assert.equal(await page.locator('[data-jj-art-item="qa_wave_0"] svg.bird').count(),0,'no temporary default bird');
+  assert.equal(await page.locator('[data-jj-art-item="qa_wave_0"] .jj-art-pending').count(),0,'first viewport batch must not wait for offscreen art');
+  assert.equal(await page.locator('[data-jj-art-item="qa_wave_0"] svg.bird').count(),1,'first viewport exact art displayed');
   await page.waitForFunction(()=>!memberCatalogArtJob&&memberArtResolved.has('qa_wave_9'));
   assert.equal(await page.locator('[data-jj-art-item^="qa_wave_"] .jj-art-pending').count(),0);
   assert.equal(await page.locator('[data-jj-art-item^="qa_wave_"] svg.bird').count(),10);
   assert.ok(await page.evaluate(()=>{const preview=document.querySelector('[data-jj-art-item="qa_wave_0"]'),bird=preview.querySelector('svg');renderEconomy();return document.querySelector('[data-jj-art-item="qa_wave_0"]')===preview&&preview.querySelector('svg')===bird;}),'refresh should keep the decoded preview node');
-  console.log('390px coherent cold reveal and stable image refresh passed');
+  const stats=await page.evaluate(async()=>{const first=document.querySelector('[data-jj-art-item="qa_wave_0"]'),bird=first.querySelector('svg');await jjGo('home',true);const nest=document.querySelector('#jj-home-room-panel h3 svg');await jjGo('closet',true);await jjGo('shop',true);return {nest:!!nest,preview:document.querySelector('[data-jj-art-item="qa_wave_0"]')===first&&first.querySelector('svg')===bird};});
+  assert.deepEqual(stats,{nest:true,preview:true},'existing nest vector and reusable preview DOM');
+  console.log('390px priority viewport reveal and stable image refresh passed');
  }
  const fit=()=>page.evaluate(()=>jjPreviewLook()), expectFit=async x=>assert.deepEqual(await fit(),x);
  const tryItem=async name=>page.locator('#economy-items .economy-item').filter({has:page.getByText(name,{exact:true})}).getByRole('button',{name:'미리보기',exact:true}).click();
