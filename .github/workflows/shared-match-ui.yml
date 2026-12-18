@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/shared-match-adapter.cjs
+      - run: node tests/shared-match-practice-cpu.cjs
       - run: npm install --no-save --no-package-lock playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - run: node tests/shared-match-browser.cjs
