@@ -52,14 +52,61 @@ async function checkHandLayout(page,label){
  for(const tile of new Set([drawId,4,44,47])){await set('after',tile);fixed(before,await measure(),'discard tile '+tile);}
  await set('draw');
 }
-const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,375],[844,390],[768,1024],[1024,768],[1180,820],[1440,900]];
+// Reproduce an unusual claim order and the reported short laptop board.
+async function checkPublicMeldAndBoard(page,label){
+ const before=await page.evaluate(()=>structuredClone(jjViewMatch()));
+ const inspect=()=>page.evaluate(()=>{
+  const dialog=document.getElementById('engine-dialog'),main=dialog.querySelector('.jj-online-main'),area=main.querySelector('.engine-area'),table=area.querySelector('.jj-match-table');
+  const rect=e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height}};
+  const scroll=e=>({client:e.clientHeight,scroll:e.scrollHeight,top:e.scrollTop});
+  const cards=[...table.querySelectorAll('.engine-person')];
+  return {checkFit:innerWidth>=1181&&innerHeight>=601&&!!table.querySelector('.jj-match-center>.jj-fixed-actions'),viewH:innerHeight,main:scroll(main),area:scroll(area),table:scroll(table),mainRect:rect(main),tableRect:rect(table),cards:cards.map(e=>({position:e.dataset.position,box:rect(e),children:[...e.children].filter(c=>c.getBoundingClientRect().height>0).map(c=>({name:c.className,box:rect(c)}))})),hand:rect(document.getElementById('engine-hand')),button:rect(document.getElementById('engine-draw'))};
+ });
+ const verifyFit=(m,phase)=>{
+  if(!m.checkFit)return;
+  for(const k of ['main','area','table'])assert.ok(m[k].scroll<=m[k].client+2&&m[k].top<=1,label+' '+phase+' '+k+' vertical overflow '+JSON.stringify(m[k]));
+  for(const card of m.cards){
+   assert.ok(card.box.top>=m.tableRect.top-2&&card.box.bottom<=m.tableRect.bottom+2&&card.box.bottom<=m.viewH+1,label+' '+phase+' clipped card '+JSON.stringify({card,table:m.tableRect}));
+   for(const child of card.children)assert.ok(child.box.top>=card.box.top-2&&child.box.bottom<=card.box.bottom+2,label+' '+phase+' clipped card content '+JSON.stringify({card:card.box,child}));
+  }
+  for(const k of ['hand','button'])assert.ok(m[k].top>=m.mainRect.top-2&&m[k].bottom<=m.mainRect.bottom+2&&m[k].bottom<=m.viewH+1,label+' '+phase+' clipped '+k+' '+JSON.stringify(m[k]));
+ };
+ verifyFit(await inspect(),'initial');
+ await page.evaluate(()=>{
+  const g=structuredClone(jjViewMatch()),others=g.players.filter(p=>p.seat!==g.self);
+  others[0].open=[{id:13},{id:20},{id:17}];others[0].count=2;
+  others[0].discards=[{id:30},{id:9},{id:18}];
+  if(others[1]){others[1].open=[{id:26},{id:24},{id:25}];others[1].count=2;}
+  const own=g.players.find(p=>p.seat===g.self);own.open=[{id:33},{id:25},{id:29}];own.count=2;g.hand=g.hand.slice(0,2);
+  if(jjPracticeState)jjPracticeState=g;else liveMatch=g;renderMatchView();
+ });
+ const actual=await page.evaluate(()=>{
+  const g=jjViewMatch(),other=g.players.find(p=>p.seat!==g.self),second=g.players.filter(p=>p.seat!==g.self)[1],own=g.players.find(p=>p.seat===g.self);
+  const meld=p=>[...document.querySelectorAll('.jj-name-melds[data-seat="'+p.seat+'"] .engine-tile')].map(e=>({v:e.textContent.trim(),red:e.classList.contains('red')}));
+  const discard=[...document.querySelectorAll('.jj-player-discard[data-seat="'+other.seat+'"] .engine-tile')].map(e=>e.textContent.trim());
+  const multiple=[{id:33},{id:25},{id:29},{id:13},{id:20},{id:17}];
+  return {chi:meld(other),pon:meld(second),self:meld(own),input:other.open.map(t=>t.id),multiple:jjDisplayOpenTiles(multiple).map(t=>t.id),original:multiple.map(t=>t.id),discard};
+ });
+ assert.deepEqual(actual.chi,[{v:'3',red:false},{v:'4',red:false},{v:'5',red:true}],label+' chi sorted only in display');
+ assert.deepEqual(actual.pon,[{v:'6',red:true},{v:'6',red:false},{v:'6',red:false}],label+' pon sorted, red retained');
+ assert.deepEqual(actual.self.map(t=>t.v),['6','7','8'],label+' self chi sorted');
+ assert.deepEqual(actual.input,[13,20,17],label+' server claim order unchanged');
+ assert.deepEqual(actual.multiple,[25,29,33,13,17,20],label+' preserve meld group order');
+ assert.deepEqual(actual.original,[33,25,29,13,20,17],label+' source array unchanged');
+ assert.deepEqual(actual.discard,['7','2','4'],label+' discard chronology unchanged');
+ verifyFit(await inspect(),'after meld');
+ await page.evaluate(g=>{if(jjPracticeState)jjPracticeState=g;else liveMatch=g;renderMatchView();},before);
+ verifyFit(await inspect(),'restored');
+ console.log(label+' ordered melds & board fit OK');
+}
+const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,375],[844,390],[768,1024],[1024,768],[1180,820],[1280,720,false],[1366,650,false],[1536,800,false],[1440,900],[1920,1000,false]];
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const url='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({headless:true});
  try{
-  for(const [width,height] of sizes){
-   const page=await browser.newPage({viewport:{width,height},hasTouch:width<1300,deviceScaleFactor:1});
+  for(const [width,height,touch=width<1300] of sizes){
+   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,deviceScaleFactor:1});
    const errors=[],calls=[],matchActions=[];
    let matchFixture=null,geometryPolls=0;
    page.on('pageerror',e=>errors.push(e.message));
@@ -122,6 +169,7 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
    const onlineGeom=await geom();
    await checkResponseLayout(page,'online '+width+'x'+height);
    await checkHandLayout(page,'online '+width+'x'+height);
+   await checkPublicMeldAndBoard(page,'online 4 seats '+width+'x'+height);
    for(const id of ['engine-players','engine-status','engine-hand','engine-draw','engine-discard','engine-ron','engine-tsumo','jj-emoji-toggle']){
     assert.ok(Math.abs(practiceGeom[id][2]-onlineGeom[id][2])<=4,id+' width differs at '+width+'x'+height);
    }
@@ -131,6 +179,7 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
     other[0].cpu=true;other[0].nickname='QA CPU 1';other[0].connection='online';
     g.mode='large';g.phase='draw';g.turn=g.self;g.series={...g.series,hand_total:20,rotations:4};g.revision+=10;g.server_time=new Date().toISOString();
     liveApply(g);return g;});
+   await checkPublicMeldAndBoard(page,'online 5 seats '+width+'x'+height);
    matchFixture=five;
    const seats=page.locator('#engine-players .engine-person');
    assert.equal(await seats.count(),5,'five seats');
