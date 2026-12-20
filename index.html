@@ -1433,6 +1433,70 @@ body.jj-online #engine-dialog.jj-real[data-landscape="true"] #engine-hand>.engin
  }
 }
 </style>
+<style id="jj-desktop-match-fit-v1">
+/* Fit the active three-column desktop game to its actual available panel height.
+   Keep the scroll fallback in exceptionally short windows and final result views. */
+@media(min-width:1181px) and (min-height:601px){
+ body.jj-online #engine-dialog.jj-real[data-fit-board="true"]:not([data-landscape="true"]) .jj-online-main:has(.jj-match-center>.jj-fixed-actions){
+  min-height:0;overflow-y:auto;overflow-x:hidden;overflow-anchor:none;
+ }
+ body.jj-online #engine-dialog.jj-real[data-fit-board="true"]:not([data-landscape="true"]) .engine-area:has(.jj-match-center>.jj-fixed-actions){
+  flex:1 1 0;height:0;min-height:0;max-height:100%;container-type:size;box-sizing:border-box;
+ }
+ body.jj-online #engine-dialog.jj-real[data-fit-board="true"]:not([data-landscape="true"]) .jj-match-table:is(.two-seat,.three-seat,.four-seat,.five-seat):has(>.jj-match-center>.jj-fixed-actions){
+  --jj-fit-name:clamp(22px,4cqh,30px);
+  --jj-fit-meta:clamp(13px,2.5cqh,17px);
+  --jj-fit-backs:clamp(12px,2.5cqh,18px);
+  --jj-fit-discard:clamp(28px,5.8cqh,48px);
+  --jj-fit-center-tile:clamp(30px,5.6cqh,44px);
+  --jj-fit-center-status:clamp(28px,5.4cqh,40px);
+  --jj-fit-center-hint:clamp(24px,4.4cqh,34px);
+  flex:1 1 0;height:0;min-height:0;
+  grid-template-rows:auto minmax(0,1fr) auto minmax(0,1fr);
+  gap:4px;align-items:center;align-content:stretch;overflow:visible;
+ }
+ body.jj-online #engine-dialog.jj-real[data-fit-board="true"]:not([data-landscape="true"]) .jj-match-table.four-seat.jj-hand-in-table:has(>.jj-match-center>.jj-fixed-actions){
+  grid-template-rows:auto minmax(0,1fr) auto auto minmax(0,1fr);
+ }
+ body.jj-online #engine-dialog.jj-real[data-fit-board="true"]:not([data-landscape="true"]) .jj-match-table:has(>.jj-match-center>.jj-fixed-actions) .engine-person{
+  height:min(100%,192px);max-height:100%;min-height:0;box-sizing:border-box;
+  grid-template-rows:var(--jj-fit-name) var(--jj-fit-meta) var(--jj-fit-meta) var(--jj-fit-backs) var(--jj-fit-discard);
+  grid-auto-rows:0;align-content:center;row-gap:1px;padding:4px 8px;
+ }
+ body.jj-online #engine-dialog.jj-real[data-fit-board="true"]:not([data-landscape="true"]) .jj-match-table:has(>.jj-match-center>.jj-fixed-actions) .engine-person .jj-portrait-card{
+  width:clamp(40px,12cqh,88px);
+ }
+ body.jj-online #engine-dialog.jj-real[data-fit-board="true"]:not([data-landscape="true"]) .jj-match-table:has(>.jj-match-center>.jj-fixed-actions) .engine-person>.jj-player-name-line{
+  height:var(--jj-fit-name);min-height:var(--jj-fit-name);max-height:var(--jj-fit-name);
+ }
+ body.jj-online #engine-dialog.jj-real[data-fit-board="true"]:not([data-landscape="true"]) .jj-match-table:has(>.jj-match-center>.jj-fixed-actions) .engine-person>.jj-player-discard{
+  height:var(--jj-fit-discard);min-height:var(--jj-fit-discard);max-height:var(--jj-fit-discard);
+  padding:1px 0 0;gap:3px;margin:0;
+ }
+ body.jj-online #engine-dialog.jj-real[data-fit-board="true"]:not([data-landscape="true"]) .jj-match-table:has(>.jj-match-center>.jj-fixed-actions) .engine-person>.jj-player-discard>.engine-tile{
+  height:calc(var(--jj-fit-discard) - 7px);width:clamp(18px,4.2cqh,34px);font-size:clamp(13px,2.8cqh,21px);
+ }
+ body.jj-online #engine-dialog.jj-real[data-fit-board="true"]:not([data-landscape="true"]) .jj-match-table:has(>.jj-match-center>.jj-fixed-actions) .engine-person>.jj-player-discard>.engine-tile svg{
+  width:clamp(13px,2.8cqh,23px);height:clamp(13px,2.8cqh,23px);
+ }
+ body.jj-online #engine-dialog.jj-real[data-fit-board="true"]:not([data-landscape="true"]) .jj-match-table>.jj-match-center:has(>.jj-fixed-actions){
+  grid-template-rows:var(--jj-fit-center-tile) var(--jj-fit-center-status) 49px var(--jj-fit-center-hint);
+  gap:3px;padding:2px;align-self:center;align-content:center;min-height:0;
+ }
+ body.jj-online #engine-dialog.jj-real[data-fit-board="true"]:not([data-landscape="true"]) .jj-match-center:has(>.jj-fixed-actions)>.engine-middle{
+  --jj-center-tile-w:clamp(25px,4.4cqh,34px);--jj-center-tile-h:var(--jj-fit-center-tile);
+ }
+ body.jj-online #engine-dialog.jj-real[data-fit-board="true"]:not([data-landscape="true"]) .jj-match-center:has(>.jj-fixed-actions)>#engine-status{
+  height:var(--jj-fit-center-status);min-height:var(--jj-fit-center-status);max-height:var(--jj-fit-center-status);padding:1px 2px;
+ }
+ body.jj-online #engine-dialog.jj-real[data-fit-board="true"]:not([data-landscape="true"]) .jj-match-center:has(>.jj-fixed-actions)>#engine-hint{
+  height:var(--jj-fit-center-hint);min-height:var(--jj-fit-center-hint);max-height:var(--jj-fit-center-hint);
+ }
+ body.jj-online #engine-dialog.jj-real[data-fit-board="true"]:not([data-landscape="true"]) .engine-area:has(.jj-match-center>.jj-fixed-actions) #engine-hand{
+  --jj-hand-tile-height:clamp(44px,8.5cqh,75px);
+ }
+}
+</style>
 <style id="jj-mobile-rule-note">
 /* Standalone rule note only: keep desktop and in-match rule views unchanged. */
 @media(max-width:600px){
@@ -2381,7 +2445,9 @@ function jjPublicMatchLog(g){
   return [name?name+' '+label:label];
  });
 }
-function renderMatchView(){const g=jjViewMatch();if(!g)return;realUI();jjRenderWinningGroups(g);const locked=jjViewLocked(),mine=g.self===g.turn,turn=g.players.find(p=>p.seat===g.turn),c=g.controls||{},own=g.players.find(p=>p.seat===g.self);$('engine-info').textContent=roomModes[g.mode]+' · '+g.players.length+'인 · 남은 패 '+g.wall_count+'개';jjRenderAssistStatus(g);$('engine-status').textContent=g.phase==='ended'?'대전 종료':g.phase==='response'?(g.can_pass?'버림패 확인 · 선언 또는 패스':'다른 참새 응답 대기'):turn.nickname+' 차례 · '+(g.phase==='draw'?'패 뽑기':'버릴 패 선택');const status=$('engine-status');status.title=status.textContent;if(g.phase==='draw'||g.phase==='discard'){status.replaceChildren(roomNode('span',turn.nickname+' ','jj-turn-name'),roomNode('span','차례 · '+(g.phase==='draw'?'패 뽑기':'버릴 패 선택'),'jj-turn-action'))}$('engine-dora').replaceChildren(roomNode('span','공개 도라 '),previewTile(g.dora.id,true));$('engine-views').replaceChildren(roomNode('small','🔒 '+own.nickname+' 님의 시점 · '+(jjPracticeState?'CPU 연습':'서버 동기화')));const other=$('engine-players');other.replaceChildren();for(const p of g.players){const box=roomNode('div',null,'engine-person'+(p.seat===g.turn?' active':'')),av=roomNode('div');renderMemberRemotePortrait(av,p.look,112,!jjPracticeState);const nameLine=roomNode('div',null,'jj-player-name-line'),name=roomNode('b',p.nickname+(p.seat===g.self?' (나)':''));name.title=name.textContent;nameLine.append(name);if(p.open?.length){const op=roomNode('div',null,'jj-name-melds');op.dataset.seat=String(p.seat);op.dataset.count=String(p.open.length);op.tabIndex=0;op.setAttribute('role','region');op.setAttribute('aria-label',p.nickname+' 공개패 '+p.open.length+'개 · 좌우로 스크롤');op.title='공개패 · 좌우로 움직여 전체 보기';for(const t of p.open)op.append(previewTile(t.id,true));nameLine.append(op)}box.append(av,nameLine,roomNode('small',p.points+'점 · 손패 '+p.count+'개','jj-player-score'));if(p.seat!==g.self){const backs=roomNode('div',null,'engine-backs');for(let i=0;i<p.count;i++)backs.append(roomNode('span',''));box.append(backs)}const ds=roomNode('div',null,'engine-discards jj-player-discard');ds.dataset.seat=String(p.seat);ds.dataset.count=String((p.discards||[]).length);ds.tabIndex=0;ds.setAttribute('role','region');ds.setAttribute('aria-label',p.nickname+' 버린 패 · 좌우로 스크롤');ds.title='좌우로 움직여 이전 버린 패 보기';for(const t of p.discards||[])ds.append(previewTile(t.id,true));box.append(ds);if(p.open?.length)box.querySelector('.jj-player-score').dataset.openCount=p.open.length;other.append(box)}
+// Public melds are stored in declaration order; sort each 3-tile group for display only.
+function jjDisplayOpenTiles(tiles){const ordered=[];for(let i=0;i<tiles.length;i+=3)ordered.push(...tiles.slice(i,i+3).sort((a,b)=>a.id-b.id));return ordered}
+function renderMatchView(){const g=jjViewMatch();if(!g)return;realUI();jjRenderWinningGroups(g);const locked=jjViewLocked(),mine=g.self===g.turn,turn=g.players.find(p=>p.seat===g.turn),c=g.controls||{},own=g.players.find(p=>p.seat===g.self);$('engine-info').textContent=roomModes[g.mode]+' · '+g.players.length+'인 · 남은 패 '+g.wall_count+'개';jjRenderAssistStatus(g);$('engine-status').textContent=g.phase==='ended'?'대전 종료':g.phase==='response'?(g.can_pass?'버림패 확인 · 선언 또는 패스':'다른 참새 응답 대기'):turn.nickname+' 차례 · '+(g.phase==='draw'?'패 뽑기':'버릴 패 선택');const status=$('engine-status');status.title=status.textContent;if(g.phase==='draw'||g.phase==='discard'){status.replaceChildren(roomNode('span',turn.nickname+' ','jj-turn-name'),roomNode('span','차례 · '+(g.phase==='draw'?'패 뽑기':'버릴 패 선택'),'jj-turn-action'))}$('engine-dora').replaceChildren(roomNode('span','공개 도라 '),previewTile(g.dora.id,true));$('engine-views').replaceChildren(roomNode('small','🔒 '+own.nickname+' 님의 시점 · '+(jjPracticeState?'CPU 연습':'서버 동기화')));const other=$('engine-players');other.replaceChildren();for(const p of g.players){const box=roomNode('div',null,'engine-person'+(p.seat===g.turn?' active':'')),av=roomNode('div');renderMemberRemotePortrait(av,p.look,112,!jjPracticeState);const nameLine=roomNode('div',null,'jj-player-name-line'),name=roomNode('b',p.nickname+(p.seat===g.self?' (나)':''));name.title=name.textContent;nameLine.append(name);if(p.open?.length){const op=roomNode('div',null,'jj-name-melds');op.dataset.seat=String(p.seat);op.dataset.count=String(p.open.length);op.tabIndex=0;op.setAttribute('role','region');op.setAttribute('aria-label',p.nickname+' 공개패 '+p.open.length+'개 · 좌우로 스크롤');op.title='공개패 · 좌우로 움직여 전체 보기';for(const t of jjDisplayOpenTiles(p.open))op.append(previewTile(t.id,true));nameLine.append(op)}box.append(av,nameLine,roomNode('small',p.points+'점 · 손패 '+p.count+'개','jj-player-score'));if(p.seat!==g.self){const backs=roomNode('div',null,'engine-backs');for(let i=0;i<p.count;i++)backs.append(roomNode('span',''));box.append(backs)}const ds=roomNode('div',null,'engine-discards jj-player-discard');ds.dataset.seat=String(p.seat);ds.dataset.count=String((p.discards||[]).length);ds.tabIndex=0;ds.setAttribute('role','region');ds.setAttribute('aria-label',p.nickname+' 버린 패 · 좌우로 스크롤');ds.title='좌우로 움직여 이전 버린 패 보기';for(const t of p.discards||[])ds.append(previewTile(t.id,true));box.append(ds);if(p.open?.length)box.querySelector('.jj-player-score').dataset.openCount=p.open.length;other.append(box)}
  const hand=$('engine-hand');hand.replaceChildren();let ids=g.hand.map(t=>t.id).sort((a,b)=>a-b);if(mine&&g.drawn!=null&&ids.includes(g.drawn))ids=ids.filter(t=>t!==g.drawn).concat(g.drawn);for(const t of ids){const b=roomNode('button',null,'engine-pick'+(t===jjViewSelected()?' chosen':'')+(mine&&t===g.drawn?' drawn':''));b.type='button';b.append(previewTile(t));b.disabled=locked||!(mine&&g.phase==='discard');b.onclick=()=>jjViewSelect(t);hand.append(b)}
  $('engine-draw').textContent='패 뽑기';$('engine-draw').disabled=locked||!(mine&&g.phase==='draw');$('engine-discard').disabled=locked||!(mine&&g.phase==='discard'&&ids.includes(jjViewSelected()));$('engine-pass').disabled=locked||!g.can_pass;$('engine-pass').classList.toggle('hidden',!g.can_pass);$('engine-ron').disabled=locked||!c.can_ron;$('engine-ron').classList.remove('hidden');$('engine-tsumo').disabled=locked||!c.can_tsumo;claimRow.replaceChildren();for(const x of c.claims||[]){claimRow.append(roomButton((x.kind==='chi'?'치':'퐁')+' '+x.tiles.map(t=>Math.floor(t/4)===10?'發':Math.floor(t/4)===11?'中':Math.floor(t/4)).join('·'),()=>jjViewRequest(x.kind,{claim:x.tiles}),'outline',locked))}
  $('engine-last').replaceChildren(roomNode('span','최근 버림패 '),g.last?previewTile(g.last.id,true):roomNode('span','—'));const log=$('engine-log'),logKey=g.id+':'+g.revision;if(log.dataset.liveKey!==logKey){const y=log.scrollTop;const entries=jjPublicMatchLog(g);log.replaceChildren(...entries.map(label=>roomNode('div',label,'small')));log.dataset.liveKey=logKey;log.scrollTop=y;}
@@ -2729,7 +2795,7 @@ window.addEventListener('message',e=>{if(practiceFrame&&e.source===practiceFrame
 const jjOnlineTop=$('engine-title').parentElement.parentElement;jjOnlineTop.classList.add('jj-online-top');const jjOnlineWallet=roomNode('div',null,'jj-game-wallet');jjOnlineWallet.innerHTML='🌾 <span id="jj-game-wallet-value">0</span> 씨앗';$('engine-close').before(jjOnlineWallet);const jjAssistStatus=roomNode('span',null,'');jjAssistStatus.id='jj-assist-status';jjAssistStatus.append(roomNode('span','화료 도우미'),roomNode('strong',''));$('engine-close').before(jjAssistStatus);function jjRenderAssistStatus(g){const enabled=!!g.assist;jjAssistStatus.dataset.enabled=String(enabled);jjAssistStatus.querySelector('strong').textContent=enabled?'ON':'OFF';jjAssistStatus.title=enabled?'화료 가능 점수와 족보 안내 켜짐':'화료 도우미 꺼짐 · 직접 판단';}
 const jjOnlineGrid=roomNode('div',null,'jj-online-grid'),jjOnlineMain=roomNode('div',null,'jj-online-main'),jjOnlineLog=roomNode('aside',null,'jj-online-side'),jjOnlineRules=roomNode('aside',null,'jj-online-side');jjOnlineLog.append(roomNode('h3','📜 게임 로그'),$('engine-log'));const jjOnlineRef=roomNode('div',null,'jj-rulebook');jjOnlineRef.id='jj-online-reference';jjOnlineRules.append(roomNode('h3','📖 족보 노트'),jjOnlineRef);
 for(const id of ['engine-info','engine-views','engine-scenarios','live-settings','match-presence','match-reward-receipt'])if($(id))jjOnlineMain.append($(id));jjOnlineMain.append(engineDialog.querySelector('.engine-area'));for(const id of ['engine-hint','live-match-msg'])if($(id)&&!jjOnlineMain.contains($(id)))jjOnlineMain.append($(id));jjOnlineGrid.append(jjOnlineLog,jjOnlineMain,jjOnlineRules);const jjMatchNav=roomNode('div',null,'jj-match-nav');jjMatchNav.setAttribute('aria-label','대전 화면 이동');function jjMatchJump(target){const top=target.getBoundingClientRect().top-jjOnlineGrid.getBoundingClientRect().top+jjOnlineGrid.scrollTop;jjOnlineGrid.scrollTo({top:Math.max(0,top),behavior:'auto'});}jjOnlineLog.classList.add('jj-mobile-log');jjOnlineRules.classList.add('jj-mobile-rules');const jjMobileHistory=roomNode('aside',null,'jj-online-side jj-mobile-history'),jjMobileSummary=roomNode('div',null,'jj-mobile-summary');jjMobileSummary.setAttribute('role','status');jjOnlineMain.prepend(jjMobileSummary);jjOnlineGrid.append(jjMobileHistory);engineDialog.dataset.mobilePane='game';
-function jjMobileRefresh(){const g=jjViewMatch();if(!g||!window.matchMedia('(max-width:850px)').matches)return;const notice=g.phase==='ended'?v14Receipt:v15Presence;const baseTitle=notice.classList.contains('hidden')?'':notice.querySelector('b')?.textContent||'',series=g.series;const title=(series?series.round+'/'+(series.rotations||Math.round(series.hand_total/g.players.length))+'바퀴 · '+series.hand_no+'/'+series.hand_total+'국'+(baseTitle?' · ':''):'')+baseTitle;if(jjMobileSummary.textContent!==title)jjMobileSummary.textContent=title;if(engineDialog.dataset.mobilePane!=='history')return;jjMobileHistory.replaceChildren(roomNode('h3','🀄 전체 버린 패 · 공개 패'));for(const p of g.players||[]){const sec=roomNode('section');sec.append(roomNode('b',p.nickname+(p.seat===g.self?' (나)':'')),roomNode('div','버린 패 '+(p.discards||[]).length+'개','small'));const ds=roomNode('div',null,'engine-discards');for(const t of p.discards||[])ds.append(previewTile(t.id,true));if(!ds.children.length)ds.append(roomNode('small','—'));sec.append(ds);if(p.open?.length){sec.append(roomNode('div','공개 패 '+p.open.length+'개','small'));const op=roomNode('div',null,'engine-discards');for(const t of p.open)op.append(previewTile(t.id,true));sec.append(op)}jjMobileHistory.append(sec)}}
+function jjMobileRefresh(){const g=jjViewMatch();if(!g||!window.matchMedia('(max-width:850px)').matches)return;const notice=g.phase==='ended'?v14Receipt:v15Presence;const baseTitle=notice.classList.contains('hidden')?'':notice.querySelector('b')?.textContent||'',series=g.series;const title=(series?series.round+'/'+(series.rotations||Math.round(series.hand_total/g.players.length))+'바퀴 · '+series.hand_no+'/'+series.hand_total+'국'+(baseTitle?' · ':''):'')+baseTitle;if(jjMobileSummary.textContent!==title)jjMobileSummary.textContent=title;if(engineDialog.dataset.mobilePane!=='history')return;jjMobileHistory.replaceChildren(roomNode('h3','🀄 전체 버린 패 · 공개 패'));for(const p of g.players||[]){const sec=roomNode('section');sec.append(roomNode('b',p.nickname+(p.seat===g.self?' (나)':'')),roomNode('div','버린 패 '+(p.discards||[]).length+'개','small'));const ds=roomNode('div',null,'engine-discards');for(const t of p.discards||[])ds.append(previewTile(t.id,true));if(!ds.children.length)ds.append(roomNode('small','—'));sec.append(ds);if(p.open?.length){sec.append(roomNode('div','공개 패 '+p.open.length+'개','small'));const op=roomNode('div',null,'engine-discards');for(const t of jjDisplayOpenTiles(p.open))op.append(previewTile(t.id,true));sec.append(op)}jjMobileHistory.append(sec)}}
 function jjMobileSelect(pane){engineDialog.dataset.mobilePane=pane;for(const b of jjMatchNav.children)b.setAttribute('aria-pressed',String(b.dataset.pane===pane));jjOnlineGrid.scrollTop=0;jjMobileRefresh()}
 const jjTabletMedia=window.matchMedia('(min-width:851px) and (max-width:1180px),(min-width:851px) and (max-width:1366px) and (pointer:coarse)');function jjTabletSelect(pane){engineDialog.dataset.tabletPane=pane;for(const b of jjMatchNav.children)b.setAttribute('aria-pressed',String(b.dataset.pane===pane));}function jjTabletReset(){engineDialog.dataset.tabletPane='game';if(jjTabletMedia.matches)jjTabletSelect('game');else jjMobileSelect(engineDialog.dataset.mobilePane||'game');}if(jjTabletMedia.addEventListener)jjTabletMedia.addEventListener('change',jjTabletReset);else jjTabletMedia.addListener(jjTabletReset);engineDialog.addEventListener('close',()=>jjTabletSelect('game'));
 for(const [label,pane,target] of [['게임판','game',jjOnlineMain],['족보·규칙','rules',jjOnlineRules],['패 기록','history',jjMobileHistory],['게임 로그','log',jjOnlineLog],['정보','info',jjOnlineMain]]){const b=roomNode('button',label,'outline');b.type='button';b.dataset.pane=pane;b.setAttribute('aria-pressed',String(pane==='game'));if(pane==='history'||pane==='info')b.classList.add('jj-mobile-only');if(pane==='rules')b.classList.add('jj-tablet-only');b.onclick=()=>{if(jjViewMatch()&&jjTabletMedia.matches)jjTabletSelect(pane);else if(jjViewMatch()&&window.matchMedia('(max-width:850px)').matches)jjMobileSelect(pane);else jjMatchJump(target)};jjMatchNav.append(b);}engineDialog.append(jjMatchNav,jjOnlineGrid);engineIntro.classList.add('hidden');
@@ -3044,7 +3110,7 @@ function jjSyncActionPosition(){
  }
  jjSyncFixedActions(active);
 }
-const jjMeldLiveRender=renderMatchView;renderMatchView=function(){jjMeldLiveRender();jjSyncActionPosition();jjRenderEmoji()};
+const jjMeldLiveRender=renderMatchView;renderMatchView=function(){jjMeldLiveRender();jjSyncActionPosition();const g=jjViewMatch();engineDialog.dataset.fitBoard=String(!!g&&(g.phase!=='ended'||g.series?.intermission===true));jjRenderEmoji()};
 const jjEmojis=['😊','😂','😭','😡','😱','😏','🤔','👏','💢','❤️'];
 const jjEmojiNames=['미소','웃음','슬픔','화남','놀람','능글','고민','박수','분노','하트'];
 const jjEmojiToggle=roomNode('button','😊','outline hidden');jjEmojiToggle.id='jj-emoji-toggle';jjEmojiToggle.type='button';jjEmojiToggle.title='이모지 감정 표현';jjEmojiToggle.setAttribute('aria-label','이모지 감정 표현');jjEmojiToggle.setAttribute('aria-expanded','false');jjEmojiToggle.setAttribute('aria-controls','jj-emoji-picker');engineDialog.append(jjEmojiToggle);
