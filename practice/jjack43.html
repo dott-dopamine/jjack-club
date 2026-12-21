@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>짹! · V4.3 연습판</title>
+<style>
+:root{color-scheme:light;--bg:#f8f4e9;--paper:#fffdf7;--ink:#514638;--muted:#817460;--green:#718752;--soft:#e3e9cf;--line:#e8e0d1;--gold:#a47035}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Malgun Gothic",sans-serif;min-width:0}button,select{font:inherit}button{color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:13px;min-height:44px;font-weight:750;padding:8px 13px}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #d59c58;outline-offset:2px}button:disabled{opacity:.55;cursor:default}button.primary{background:var(--green);color:white;border-color:var(--green)}button[aria-pressed=true]{outline:2px solid var(--green);outline-offset:1px;background:var(--soft)}[hidden]{display:none!important}header{border-bottom:1px solid var(--line);padding:10px max(12px,calc((100vw - 900px)/2));display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--paper)}header b{font-size:17px;white-space:nowrap}header small{font-size:11px;color:var(--muted)}main{width:min(100%,900px);padding:12px 12px max(18px,env(safe-area-inset-bottom));margin:auto;display:grid;gap:9px}.panel{padding:12px;border:1px solid var(--line);background:var(--paper);border-radius:18px;min-width:0}h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:-1px}h2{font-size:15px}small,.muted{color:var(--muted)}.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.hero{background:var(--soft);padding:22px;display:grid;gap:16px}.hero p{font-size:14px}.hero .options{display:flex;flex-wrap:wrap;gap:7px}.options button{flex:1;min-width:44px}.start{width:100%}.round-head{display:flex;justify-content:space-between;align-items:center;gap:7px}.round-head b{color:var(--green);font-size:19px}.goal{background:#f4ecd8;border-radius:12px;padding:9px 10px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.goal b{color:var(--gold)}.scores{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:5px}.player{text-align:center;border:1px solid var(--line);border-radius:12px;padding:6px 2px;min-width:0;font-size:12px;background:#faf7ef}.player.self{border-color:#9dae7e;background:#edf0de}.player b{display:block;font-size:17px;color:var(--green)}.player span{display:block;overflow-wrap:anywhere}.market{background:#e8edda;border:1px solid #d9e2c8}.tiles{display:grid;grid-template-columns:repeat(var(--tiles),minmax(0,1fr));gap:6px;max-width:650px;margin:9px auto 0}.tile{position:relative;min-width:0;width:100%;min-height:65px;max-width:100%;padding:5px 2px;background:#fffdf7;border:1px solid #ded4bf;border-bottom:4px solid #d4c6ac;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:bold;border-radius:10px}.tile em{font-style:normal;font-size:22px;line-height:1.1}.tile strong{font-size:20px;line-height:1.1;color:var(--family,#514638)}.tile small{font-size:10px;line-height:1.15;white-space:nowrap}.tile[aria-pressed=true]{border-color:#718752;border-bottom-color:#718752;background:#f5f8e9}.tile[aria-pressed=true]:after{content:'✓';position:absolute;top:2px;right:3px;color:var(--green);font-size:12px}.tile[aria-disabled=true]{cursor:default}.log{margin-top:7px;display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px;color:var(--muted)}.hand-panel{display:grid;gap:7px}.hand-panel .tiles{width:100%;margin:0 auto}.preview{font-size:12px;min-height:21px}.preview b{color:var(--green)}.wide{width:100%}.results{display:grid;gap:6px}.result-line{display:grid;grid-template-columns:minmax(48px,.55fr) 1fr minmax(70px,.8fr);gap:7px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0;font-size:12px}.result-line:last-child{border:0}.result-line b:last-child{text-align:right;color:var(--green)}.result-tiles{display:flex;gap:3px;flex-wrap:wrap}.result-tiles span{white-space:nowrap;background:#f2eddf;border-radius:5px;padding:2px 4px}details{font-size:12px}summary{cursor:pointer;font-weight:750;min-height:28px}details p{margin:5px 0}.notice{font-size:11px;color:var(--muted);text-align:center}#status{font-size:13px;min-height:20px;font-weight:650}.final{background:var(--soft);padding:10px;border-radius:12px;text-align:center;font-weight:800;font-size:17px}
+@media(max-width:500px){main{padding:8px;gap:7px}.panel{padding:9px;border-radius:14px}.hero{padding:17px}header b{font-size:15px}header small{font-size:10px}.tiles{gap:4px}.tile{min-height:64px;border-radius:8px}.tile em{font-size:20px}.tile strong{font-size:19px}.tile small{font-size:9px}.market .tiles{grid-template-columns:repeat(var(--market-cols),minmax(0,1fr))}.result-line{grid-template-columns:42px 1fr 72px;gap:4px;font-size:11px}.result-tiles span{padding:2px}.scores{gap:3px}.player{font-size:11px}.player b{font-size:16px}}
+@media(max-width:350px){.tile em{font-size:18px}.tile small{font-size:9px}.tile strong{font-size:18px}}
+
+/* Four original, font-independent botanical symbols. CSS shapes, no emoji/font/network dependency. */
+.mark{display:inline-block;position:relative;vertical-align:middle;width:1em;height:1em;flex:none;font-size:25px;color:var(--mark-color,#796d58)}
+.mark::before,.mark::after{content:'';position:absolute;display:block}
+.mark-0{--mark-color:#a47b35;background:radial-gradient(ellipse 19% 12% at 24% 29%,#c49b53 98%,transparent),radial-gradient(ellipse 19% 12% at 59% 21%,#a47b35 98%,transparent),radial-gradient(ellipse 19% 12% at 25% 51%,#c49b53 98%,transparent),radial-gradient(ellipse 19% 12% at 64% 44%,#a47b35 98%,transparent),radial-gradient(ellipse 14% 12% at 46% 7%,#a47b35 98%,transparent)}
+.mark-0::after{width:9%;height:80%;background:#9b773e;left:45%;top:16%;border-radius:100%;transform:rotate(-9deg)}
+.mark-1{--mark-color:#59814b}
+.mark-1::before{width:72%;height:75%;background:#75a25f;left:14%;top:9%;border-radius:90% 5% 85% 15%;transform:rotate(-14deg)}
+.mark-1::after{width:7%;height:83%;background:#4a6e3d;left:46%;top:13%;border-radius:4px;transform:rotate(40deg)}
+.mark-2{--mark-color:#7973a4}
+.mark-2::before{width:82%;height:86%;left:10%;top:2%;background:#a39ac8;border-radius:90% 4% 85% 17%;transform:rotate(5deg);clip-path:polygon(100% 0,94% 32%,66% 55%,88% 50%,70% 77%,48% 87%,60% 70%,32% 94%,8% 100%,0 75%,12% 46%,34% 21%,29% 43%,51% 13%)}
+.mark-2::after{width:7%;height:112%;background:#756c9f;left:46%;top:-3%;border-radius:4px;transform:rotate(40deg)}
+.mark-3{--mark-color:#a44c71;background:radial-gradient(ellipse 21% 21% at 30% 48%,#c46c8d 97%,transparent),radial-gradient(ellipse 21% 21% at 69% 48%,#aa5379 97%,transparent),radial-gradient(ellipse 23% 23% at 50% 76%,#a44c71 97%,transparent)}
+.mark-3::before{width:38%;height:22%;background:#718b56;border-radius:90% 0 90% 0;left:51%;top:6%;transform:rotate(-12deg)}
+.mark-3::after{width:29%;height:17%;background:#98ab73;border-radius:0 90% 0 90%;left:27%;top:11%;transform:rotate(8deg)}
+.tile .mark{font-size:25px;line-height:1;display:block}.log .mark,.result-tiles .mark{font-size:14px;margin-right:2px}.log>span,.result-tiles>span{display:inline-flex;align-items:center;gap:2px}
+@media(max-width:500px){.tile .mark{font-size:23px}}
+@media(max-width:350px){.tile .mark{font-size:21px}}
+main{max-width:760px}header{padding:10px 14px}button{touch-action:manipulation}button:hover{filter:brightness(.96)}.bar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.rack,.actions,.compact{display:flex;justify-content:center;gap:5px;flex-wrap:wrap}.rack{flex-wrap:nowrap;margin:14px 0}.rack .tile{flex:1;max-width:78px;min-width:0;padding:6px 0;min-height:80px}.rack .tile b{font-size:22px;line-height:1.2}.rack .tile[aria-pressed=true]{transform:translateY(-5px)}.actions button{flex:1 1 auto;padding:9px}.mini{display:inline-flex;align-items:center;gap:2px;background:#fffcf3;border:1px solid #ded5bf;border-radius:6px;padding:3px;font-weight:bold}.mini .mark{font-size:15px}.board{background:#e5ecd4;border-radius:20px;padding:12px}.cpu{display:flex;gap:5px;margin:8px 0 12px}.seat{flex:1;text-align:center;background:#fffdf6;padding:6px 1px;border-radius:12px;font-size:12px;min-width:0}.seat b{display:block}.seat img{width:48px}.seat small{font-size:11px}.seat.now{outline:2px solid #85995e}.tip{padding:10px;text-align:center;background:#f5eedb;border-radius:10px;margin-bottom:10px;font-weight:650}.purple{background:#eee8f7;color:#664a87}.call{background:#ba7938;color:white}.big{font-size:52px;letter-spacing:-4px;color:#52673a}.center{text-align:center}.start{padding:24px 12px;background:linear-gradient(#e6edd3,#d9e5c2);border-radius:22px}.start .rack{max-width:320px;margin:20px auto 4px}.wide{margin-top:12px}.recent{min-height:32px}.msg{font-size:12px;line-height:1.8}.msg:first-child{font-weight:bold;color:#56703c}dialog{width:min(94%,480px);background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:20px;max-height:86dvh;padding:16px}dialog::backdrop{background:#33291670}dialog p{margin:9px 0}summary{padding:8px}button.new{box-shadow:inset 0 0 0 2px #d6a34e}section{overflow-wrap:anywhere}.scoreline{padding:8px 0;border-bottom:1px solid var(--line)}.tiny{font-size:12px}.seat .compact{gap:1px}.seat .mini{font-size:10px;padding:1px}.seat .mark{font-size:10px}.rack .tile small{font-size:10px}.portrait{display:block;margin:auto}.deckbox{background:#79905b;color:white;box-shadow:0 3px #b4bf9e;border:2px solid #fffdf7;border-radius:9px;padding:6px 10px;text-align:center}.deckbox b{display:block;font-size:20px}
+@media(max-width:400px){.board{padding:8px}.rack{gap:3px}.rack .tile b{font-size:19px}.seat{font-size:11px}.seat small{font-size:10px}.rack .tile .mark{font-size:20px}.actions button{font-size:13px}}
+</style><meta name="robots" content="noindex,nofollow"></head>
+<body><header><b>짹!　<small>짹짹클럽 · V4.3</small></b><div><button onclick="help()">족보·규칙</button> <button id="exit" hidden onclick="leave()">나가기</button></div></header>
+<main id="app"></main><dialog id="pop"><div id="info"></div><form method="dialog"><button class="wide primary">닫기</button></form></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), A=$('app'), names=['나','콩이','모찌','토리','밤이'],suits=['씨앗','잎새','깃털','열매'],colors=['#a67825','#548044','#7961a2','#ab4c75'],nums='2 3 4 5 6 7 8 9 10 J Q K A'.split(' ');
+const ranks=['','로열 비행','스트레이트 플러시','포카드 풀하우스','더블 트리플','플러시','무지개 둥지','스트레이트','트리플 페어'],points=[0,15,12,10,8,6,5,5,4],desc=['','같은 문양 9~A','같은 문양 연속 6장','숫자 4장 + 다른 숫자 2장','세 장씩 두 숫자','같은 문양 6장','네 문양 모두 포함한 연속 6장','연속 숫자 6장','숫자 두 장씩 세 쌍'];
+const pairs=['','홀로 비행','한 둥지','나란히 비행','무지개 날개','쌍둥이 참새','왕관 참새','황금 참새'],powers=['바람의 깃털','둥지의 기억','새벽의 예감','숲의 정찰병','변신의 열매','비상의 열쇠'],effects=['두 장 뽑고 한 장 버린 뒤 족보 판정, 미완성이면 한 장 더 버리거나 날개 접기','최근 버림패 3장 중 한 장 회수','일반 패 3장 중 하나 선택, 나머지는 패산 아래로','상대 패 한 장 확인. 선언자라면 숨긴 패 확인','문양 한 개를 바꿔 일반 족보 완성 또는 두 장 조합 강화','같은 문양 3장과 임의의 한 장을 제거해 전환. 차례 제한은 유지'];
+const f=t=>Math.floor(t/13),r=t=>t%13+2,lab=t=>suits[f(t)]+' '+nums[t%13],unique=a=>new Set(a).size,range=n=>Array.from({length:n},(_,i)=>i),without=(a,i)=>a.filter((_,j)=>j!==i);
+function shuffle(a){for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function groups(a){let c={};for(let x of a)c[x]=(c[x]||0)+1;return Object.values(c).sort((a,b)=>b-a)}
+function run(h){let a=h.map(r);if(a.includes(14))a.push(1);return Math.max(...range(9).map(i=>range(6).filter(j=>a.includes(i+j+1)).length))}
+function normal(h){if(h.length!==6)return 0;let c=groups(h.map(r)).join(''),s=unique(h.map(f)),b=run(h)===6;return s===1&&b?h.every(t=>r(t)>=9)?1:2:c==='42'?3:c==='33'?4:s===1?5:b?s===4?6:7:c==='222'?8:0}
+function pair([a,b]){let x=Math.max(r(a),r(b)),y=Math.min(r(a),r(b)),same=f(a)===f(b),seq=x-y===1||x===14&&y===2;return 1000*(x===y?x===14?7:x>=11?6:5:seq?same?4:3:same?2:1)+(x===y?x:seq?x-y===1?x:2:(x+y)*16+x)}
+const title=h=>pairs[Math.floor(pair(h)/1000)];
+function quality(h){if(h.length===2)return pair(h);let c=groups(h.map(r));return Math.max(groups(h.map(f))[0]*11,run(h)*10,c.filter(v=>v>=2).length*19+c.filter(v=>v>=3).length*7)+c[0]}
+function best(a,fn){return a.reduce((x,y)=>fn(y)>fn(x)?y:x)}
+function worth(h){if(h.length===2||h.length===5)return quality(h);let g=normal(h);return g?100000+points[g]:Math.max(...h.map((_,i)=>worth(without(h,i))))}
+const drop=h=>best(range(h.length),i=>worth(without(h,i)));
+function wings(h,last,key){let a=[];for(let i=0;i<5;i++)for(let j=i+1;j<6;j++){let rem=h.filter((_,k)=>k!==i&&k!==j),c=groups(rem.map(f)),ok=c.join('')==='22'&&(last||unique(rem.map(r))<4);if(ok||key&&c[0]>=3)a.push({hand:[h[i],h[j]],rem,key:!ok})}return a.sort((x,y)=>pair(y.hand)-pair(x.hand))}
+function bird(i,w){let c=['#ba8959','#9f805f','#bc8171','#81986a','#9685ae'][i];return '<svg class="portrait" width="'+w+'" viewBox="0 0 110 100"><ellipse cx="55" cy="91" rx="34" ry="5" fill="#51463015"/><path d="M44 79L42 90M66 79L68 90M35 90H48M61 90H75" stroke="#a37c44" stroke-width="4" stroke-linecap="round"/><path d="M19 62Q3 60 10 77Q17 87 30 75M91 62Q107 60 100 77Q93 87 80 75M18 56Q16 15 55 15Q94 15 92 56Q95 88 55 88Q15 88 18 56" fill="'+c+'" stroke="#72583d" stroke-width="2.7"/><path d="M24 55Q24 31 42 34Q55 38 68 34Q86 31 86 55Q89 84 55 84Q21 84 24 55" fill="#fff3d8"/><path d="M46 19Q36 4 53 14Q60 1 63 17" fill="'+c+'" stroke="#72583d" stroke-width="2"/><g fill="#49392e"><circle cx="37" cy="52" r="4"/><circle cx="73" cy="52" r="4"/></g><path d="M48 58Q55 53 62 58L55 64Z" fill="#e3a653" stroke="#a47840"/><g fill="#efb3a1"><ellipse cx="30" cy="63" rx="6" ry="3"/><ellipse cx="80" cy="63" rx="6" ry="3"/></g></svg>'}
+function mark(t){return '<span class="mark mark-'+f(t)+'"></span>'}
+function mini(t){return '<span class="mini" style="color:'+colors[f(t)]+'">'+mark(t)+nums[t%13]+'</span>'}
+function tile(t,i=-1){let active=i>=0&&pick;return '<button class="tile '+(t===fresh?'new':'')+'" style="color:'+colors[f(t)]+';opacity:1" '+(active?'onclick="select('+i+')" aria-pressed="'+(sel===i)+'"':'disabled')+'>'+mark(t)+'<b>'+nums[t%13]+'</b><small>'+suits[f(t)]+'</small></button>'}
+let n=3,ps,round,first,turn,deck,trash,events,caller,shown,duel,epoch=0,fast=false,sel=-1,pick=false,fresh=-1,results,answer;
+const button=(text,code,cls='')=>'<button class="'+cls+'" onclick="'+code+'">'+text+'</button>';
+function home(){epoch++;if(answer)answer(-99);$('pop').close();$('exit').hidden=true;fresh=-1;pick=false;A.innerHTML='<section class="start center">'+bird(0,111)+'<h1 class="big">짹!</h1><p>족보를 완성할까, 먼저 승부를 걸까?</p><div class="rack">'+[5,24,35,51].map(t=>tile(t)).join('')+'</div></section><section class="panel"><h2>연습 인원</h2><div class="actions" style="margin-top:10px">'+[2,3,4,5].map(x=>button(x+'인','n='+x+';home()',x===n?'primary':'')).join('')+'</div><p class="center muted" style="margin:12px">나 + CPU '+(n-1)+'명 · 6라운드</p>'+button('연습 시작하기','start()','primary wide')+'</section><section class="panel"><h2>처음이라면</h2><p>한 장을 뽑아 6장 족보를 완성하면 즉시 승리! 아니면 한 장을 버려요. 네 번째 차례부터 날개를 접고 두 장으로 짹!을 외칠 수 있어요.</p></section><small class="center">씨앗·전적에 반영되지 않아요. 새로고침하면 연습이 종료돼요.</small>'}
+function popup(s){$('info').innerHTML=s;$('pop').showModal()}
+function leave(){popup('<h2>연습을 종료할까요?</h2><p>이번 게임 점수는 사라져요.</p>'+button('종료하기','home()','wide'))}
+function help(){popup('<h2>족보 노트</h2><p>5장으로 시작해 한 장을 뽑아요. 6장 족보가 완성되면 즉시 승리해요. 미완성이면 한 장을 공개로 버려요.</p>'+ranks.slice(1).map((v,i)=>'<div class="scoreline"><b>'+v+' · '+points[i+1]+'점</b><br>'+desc[i+1]+'</div>').join('')+'<p>A는 가장 높고 연속 조합에서는 1도 가능해요.</p><h2>날개 접기</h2><p>네 번째 차례부터 버릴 네 장이 문양 2+2이며 같은 숫자 한 쌍 이상이면 두 장으로 전환해요. 이후 한 장씩 뽑고 버려요. 짹!을 외치면 한 장을 공개하고 손패를 고정해요.</p><p>상대는 마지막 한 차례에 6장 족보로 즉시 이기거나, 문양 2+2만 맞춰 전환 후 도전할 수 있어요. 이미 접었다면 교체 없이도 도전 가능해요.</p><h2>두 장 족보 · 높은 순</h2><p>황금 참새 AA<br>왕관 참새 KK~JJ<br>쌍둥이 참새 10쌍~2쌍<br>무지개 날개 같은 문양 연속<br>나란히 비행 다른 문양 연속<br>한 둥지 같은 문양<br>홀로 비행 그 외</p><p>동급은 높은 숫자 우선. 한 둥지와 홀로 비행은 합계 후 높은 숫자로 비교해요. A는 14점, A·2는 가장 낮은 연속이에요.</p><p>전원 포기 +3, 승리 +5, 공동 승리 +2, 패배 −2, 포기 0. 선언 없이 일반 패 소진 시 무승부.</p><h2>특수 패 · 각 1장</h2><p>뽑으면 별도 보관 후 일반 패를 계속 뽑아요. 한 사람당 라운드 1회 사용해요. 뽑기 대체 능력은 다음 차례부터 써요.</p>'+powers.map((v,i)=>'<p><b>'+v+'</b><br>'+effects[i]+'</p>').join(''))}
+function historyView(){popup('<h2>버림패 · 최신순</h2><p>'+[...trash].reverse().map(mini).join(' ')+'</p>'+ps.filter(p=>p.rem.length).map(p=>'<p>'+p.name+'의 공개 제거 패<br>'+p.rem.map(mini).join(' ')+'</p>').join(''))}
+function log(s){events.unshift(s)}
+function render(msg=''){
+let me=ps[0];A.innerHTML='<div class="bar"><b>'+round+' / 6 라운드</b><span>'+(results?'정산 완료':caller>=0?'마지막 대응':ps[turn].name+' 차례')+'</span>'+button(fast?'빠르게':'기본 속도','fast=!fast;this.textContent=fast?&quot;빠르게&quot;:&quot;기본 속도&quot;','tiny')+'</div><section class="board"><div class="cpu">'+ps.slice(1).map((p,k)=>'<div class="seat '+(turn===k+1?'now':'')+'">'+bird(k+1,44)+'<b>'+p.name+' '+p.total+'점</b><small>'+p.h.length+'장 · '+p.t+'턴</small><b style="color:#996326">'+p.say+'</b>'+(caller===k+1?mini(shown):'')+'<div class="compact">'+p.rem.map(mini).join('')+'</div></div>').join('')+'</div><div class="bar"><div class="deckbox"><b>'+deck.length+'</b>패산</div><div class="center"><small>최근 버림패</small><div class="compact recent">'+(trash.slice(-3).map(mini).join('')||'—')+'</div></div>'+button('전체 보기','historyView()','tiny')+'</div></section><div id="result"></div><section class="panel"><div class="bar"><b>나 · '+me.total+'점</b><span class="tiny">'+me.t+'번째 차례 · '+(me.h.length===2?title(me.h):me.rem.length?'날개 접기':me.t>=4||caller>=0?'전환 조건 확인 가능':'4턴부터 날개 접기')+'</span></div><div class="rack" id="rack">'+me.h.map(tile).join('')+'</div><div class="compact">'+me.rem.map(mini).join('')+'</div><p class="tiny" style="margin:7px 0">'+(me.used?'능력 사용 완료':me.ab.length?'보유 · '+me.ab.map(x=>powers[x]).join(' / '):'특수 패 없음')+'</p><div class="tip" id="tip">'+msg+'</div><div class="actions" id="actions"></div></section><section class="panel"><h2>대전 기록</h2>'+events.slice(0,5).map(v=>'<div class="msg">'+v+'</div>').join('')+'<details><summary>이전 기록</summary>'+events.slice(5).map(v=>'<div class="msg">'+v+'</div>').join('')+'</details></section>'
+}
+function select(i){sel=i;$('rack').innerHTML=ps[0].h.map(tile).join('');$('confirm').disabled=false}
+function ask(msg,opts,choose=false){
+sel=-1;pick=choose;render(msg);return new Promise(resolve=>{answer=v=>{answer=null;pick=false;resolve(v)};opts.forEach(([txt,v,c])=>{let b=document.createElement('button');b.textContent=txt;b.className=c||'';if(v==='select'){b.id='confirm';b.disabled=true}b.onclick=()=>{if(answer)answer(v==='select'?sel:v)};$('actions').append(b)})})}
+function take(p){while(deck.length){let x=deck.pop();if(x<52)return x;p.ab.push(x-52);log(p.id?p.name+' 특수 패 획득':'특수 패 획득 · '+powers[x-52])}throw Error('패산 소진')}
+const left=()=>deck.filter(x=>x<52).length,can=(p,k)=>!p.used&&p.ab.includes(k);
+function use(p,k){p.used=true;p.ab.splice(p.ab.indexOf(k),1);log(p.name+' · '+powers[k]+' 사용')}
+function discard(p,k){let x=p.h.splice(k,1)[0];trash.push(x);log(p.name+' · '+mini(x)+' 버림');fresh=-1}
+function start(){ps=range(n).map(i=>({id:i,name:names[i],total:0}));first=Math.floor(Math.random()*n);round=0;$('exit').hidden=false;next()}
+function next(){epoch++;round++;results=false;deck=shuffle(range(52));ps.forEach(p=>Object.assign(p,{h:deck.splice(0,5),t:0,used:false,ab:[],rem:[],say:'',peek:null}));deck.push(52,53,54,55,56,57);shuffle(deck);events=[];trash=[];caller=-1;duel=[];turn=(first+round-1)%n;log(ps[turn].name+' 선');loop(epoch)}
+async function loop(id){
+try{while(id===epoch&&!results){
+if(turn===caller){settle();return}
+let p=ps[turn];p.t++;fresh=-1;
+if(turn){render(p.name+'의 차례예요.');await new Promise(done=>setTimeout(done,fast?80:550));if(id!==epoch)return}
+await play(p,id);if(id!==epoch||results)return;
+if(!left()&&caller<0){finish('패산 소진 · 무승부',[],0);return}
+turn=(turn+1)%n
+}}catch(e){if(id===epoch){console.error(e);render('진행 오류 · 새 게임을 시작해 주세요.');$('actions').innerHTML=button('처음으로','home()')}}}
+async function play(p,id){
+let human=!p.id,last=caller>=0,two=!!p.rem.length,h=p.h;
+async function q(...args){let v=await ask(...args);if(id!==epoch)throw Error('종료');return v}
+let act='draw';
+while(true){
+let options=[];
+if(left())options.push(['패 뽑기','draw','primary']);
+if(two&&last)options.push(['현재 패 유지','stay']);
+for(let k=0;k<4;k++)if(can(p,k)&&[left()>=2,trash.length>0,left()>=3,true][k])options.push([powers[k],k,'purple']);
+if(!options.length){act='stay';break}
+if(human)act=await q(last?ps[caller].name+'의 짹! · '+lab(shown)+' 공개. 마지막 대응이에요.':two?'두 장을 더 강하게 만들어 봐요.':'한 장을 뽑아 족보를 완성하세요.',options);
+else{
+let available=k=>options.some(o=>o[1]===k);
+act=last&&available(3)?3:last&&two&&pair(h)>=5000?'stay':available(1)&&trash.slice(-3).some(x=>two?h.some(y=>pair([x,y])>=4000):normal([...h,x]))?1:available(2)?2:available(0)?0:left()?'draw':'stay'
+}
+if(act!==3)break;
+let k=human?await q('정찰할 상대를 골라요.',ps.slice(1).map(o=>[o.name,o.id])):caller;
+use(p,3);let target=ps[k],x=k===caller?target.h.find(v=>v!==shown):target.h[Math.floor(Math.random()*target.h.length)];
+if(human){log('정찰 · '+target.name+'의 '+mini(x));await q(target.name+'의 '+lab(x),[['확인',1,'primary']])}else p.peek=pair(target.h)
+}
+async function toss(msg){let i=human?await q(msg,[['이 패 버리기','select','primary']],true):drop(h);discard(p,i)}
+if(act!=='stay'){
+let x;
+if(act===0){use(p,0);h.push(take(p),take(p));fresh=h.at(-1);await toss('바람의 깃털 · 먼저 한 장을 버리세요.')}
+else{
+if(act===1||act===2){
+use(p,act);let a=act===1?trash.slice(-3):[take(p),take(p),take(p)];
+let idx=human?await q('가져올 패를 선택하세요.',a.map((v,i)=>[lab(v),i,'purple'])):best(range(a.length),i=>worth([...h,a[i]]));
+if(act===1)x=trash.splice(trash.length-a.length+idx,1)[0];else{x=a.splice(idx,1)[0];deck.unshift(...a)}
+}else x=take(p);
+h.push(x);fresh=x;if(human)log('내가 가져온 패 · '+mini(x))
+}
+if(two)await toss('한 장을 버리고 두 장을 남겨요.')
+}
+async function change(){
+if(!can(p,4))return;
+let opts=[];
+h.forEach((x,i)=>range(4).forEach(s=>{let y=s*13+x%13;if(h.includes(y))return;let v=h.slice();v[i]=y;let z=h.length===2?pair(v):points[normal(v)];if(z>(h.length===2?pair(h):0))opts.push({i,y,z,txt:lab(x)+' → '+suits[s]+' · '+(h.length===2?title(v):ranks[normal(v)])})}));
+if(!opts.length)return;
+let a=human?await q('변신의 열매를 쓸까요?',[...opts.map((o,i)=>[o.txt,i,'purple']),['아껴두기',-1]]):opts.indexOf(best(opts,o=>o.z));
+if(a>=0){use(p,4);h[opts[a].i]=opts[a].y}
+}
+if(!two&&h.length===6){
+if(!normal(h))await change();
+let g=normal(h);if(g){p.say='짹-팟!';finish(p.name+' · '+ranks[g]+' 완성!',[p.id],points[g]);return}
+let opts=last||p.t>=4?wings(h,last,can(p,5)):[],w;
+if(opts.length){
+if(human){
+let a=await q('날개를 접으면 일반 족보로 돌아갈 수 없어요.',[['날개 접기',1,'call'],['한 장 버리기',0]]);
+if(a){let j=await q('남길 두 장을 골라요. 나머지 네 장은 공개돼요.',[...opts.map((o,k)=>[o.hand.map(lab).join(' + ')+' · '+title(o.hand)+(o.key?' (열쇠)':''),k,'purple']),['취소하고 버리기',-1]]);w=opts[j]}
+}else if(last||opts[0].value>=4000||opts[0].value>=3000&&worth(h)<50||p.t>=5)w=opts[0]
+}
+if(w){if(w.key)use(p,5);h=p.h=w.hand;p.rem=w.rem;p.say='날개 접기';fresh=-1;log(p.name+' · 날개 접기 '+w.rem.map(mini).join(' '))}
+else await toss('버릴 패 한 장을 눌러 선택하세요.')
+}
+if(h.length!==2){if(last){p.say='포기';log(p.name+' · 포기')}return}
+await change();
+let z=pair(h);
+if(last){
+let yes=human?await q('내 족보는 '+title(h)+' · 상대 공개 패는 '+lab(shown),[['짹짹! 도전',1,'call'],['포기',0]]):p.peek!=null?z>=p.peek:z>=3000||z>=2000&&r(shown)<11;
+p.say=yes?'짹짹!':'포기';if(yes)duel.push(p.id);log(p.name+' · '+p.say)
+}else{
+let yes=human?await q(title(h)+' · 지금 승부를 걸까요?',[['짹! 선언',1,'call'],['기다리기',0]]):z>=3000||p.t>=6;
+if(yes){let i=human?await q('공개할 패 한 장을 누르세요.',[['공개하고 짹!','select','call']],true):r(h[0])>r(h[1])?0:1;
+caller=p.id;shown=h[i];duel=[caller];p.say='짹!';log(p.name+' · 짹! '+mini(shown)+' 공개')}
+}
+}
+function settle(){let mx=Math.max(...duel.map(i=>pair(ps[i].h))),wins=duel.filter(i=>pair(ps[i].h)===mx);finish(wins.map(i=>names[i]).join(' · ')+(duel.length===1?' · 전원 포기 승리':wins.length>1?' 공동 승리':' 짹짹! 대결 승리'),wins,duel.length===1?3:wins.length===1?5:2,duel)}
+function finish(msg,wins,point,reveal=wins){
+results=true;fresh=-1;pick=false;let delta=ps.map(p=>wins.includes(p.id)?point:reveal.includes(p.id)?-2:0);
+ps.forEach((p,i)=>p.total+=delta[i]);log(msg);render('라운드 종료');let top=Math.max(...ps.map(p=>p.total));
+$('result').innerHTML='<section class="panel"><div class="tip">'+msg+'</div>'+reveal.map(i=>'<p>'+names[i]+' '+(ps[i].h.length===2?title(ps[i].h):'')+' '+ps[i].h.map(mini).join(' ')+'</p>').join('')+ps.map((p,i)=>'<div class="bar scoreline"><b>'+p.name+'</b><span>'+(delta[i]>0?'+':'')+delta[i]+'점　누적 '+p.total+'점</span></div>').join('')+(round===6?'<h2 class="center" style="margin-top:12px">'+ps.filter(p=>p.total===top).map(p=>p.name).join(' · ')+' 최종 우승!</h2>':'')+button(round===6?'처음으로':'다음 라운드 →',round===6?'home()':'next()','primary wide')+'</section>';
+$('result').scrollIntoView({block:'nearest'})
+}
+home()
+</script></body></html>
