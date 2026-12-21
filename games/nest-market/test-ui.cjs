@@ -20,6 +20,7 @@ for(let count=2;count<=5;count++){
   assert.equal(map.round.textContent,r+' / 6');
   assert.equal(map.scores.children.length,count);assert.equal(map.market.children.filter(x=>x.tagName==='button').length>0,true);
   map.market.children[0].click();assert.equal(map.hand.children.length,5);
+  assert(map.hand.children.every(t=>t.children[0].tagName==='span' && /^mark mark-[0-3]$/.test(t.children[0].className) && t.children[0].attributes['aria-hidden']==='true'));
   assert.equal(map.submit.disabled,true);
   for(let i=0;i<3;i++)map.hand.children[i].click();
   assert.equal(map.submit.disabled,false);assert.equal(map.hand.children[0].attributes['aria-pressed'],'true');
