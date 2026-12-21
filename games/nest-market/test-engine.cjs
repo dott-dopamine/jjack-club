@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),E=require('./engine.js');
 function rng(seed){let x=seed>>>0;return()=>{x=(1664525*x+1013904223)>>>0;return x/4294967296}}
-assert.equal(E.deck().length,40);assert.equal(new Set(E.deck().map(t=>t.id)).size,40);
+assert.equal(E.deck().length,32);assert.equal(new Set(E.deck().map(t=>t.id)).size,32);
 const tiles=(...ids)=>ids.map(id=>E.deck().find(t=>t.id===id));
 const off={test:()=>false};
 assert.equal(E.combo(tiles('0-2','1-2','2-2'),off).total,12);
