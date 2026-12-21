@@ -64,6 +64,32 @@ header{padding:5px 8px}header small{display:none}
 #guide .entry{grid-template-columns:1fr;padding:3px 0}
 }
 @media(max-width:840px){.tabletop{display:contents}.tabletop>*{min-width:0}main.playing{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}}
+</style><style>
+.side{display:none}
+@media(min-width:841px){
+main.playing{max-width:1510px;grid-template-columns:26% minmax(0,1fr) 26%;gap:clamp(8px,1vw,16px)}
+#guide{display:none}
+.side{display:block;position:sticky;top:8px;padding:clamp(8px,.9vw,14px);background:#fffdf6}
+.side h2{font-size:15px;text-align:center;background:#e6edd4;color:#476036;padding:9px 3px;border-radius:11px}
+.two h2{background:#f9e7c9;color:#83552d}
+.side .entry{padding:clamp(4px,calc(4vh - 21px),12px) 0}
+.side .entry>div:last-child{display:flex;gap:2px}
+.side .mini{width:clamp(18px,1.66vw,24px)}
+.side p{font-size:12px;margin:6px 0 0;color:#675943}
+.two .entry{padding:clamp(5px,calc(4.5vh - 21px),15px) 0}
+.two .mini{width:29px;font-size:14px}
+}
+@media(min-width:841px) and (max-width:1170px){
+.six .entry{grid-template-columns:1fr;gap:3px;padding:4px 0}
+.six .entry>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.six .entry>div:last-child{justify-content:center}
+.six .mini{flex:1;flex-direction:row;width:auto;gap:1px;font-size:11px}
+.six .mini .mark{font-size:12px}
+.side .entry{font-size:12px}.side small{font-size:11px}
+}
+@media(min-width:841px) and (max-height:710px){
+.side .entry{padding:3px 0}.side h2{margin-bottom:3px;padding:5px}.side{padding:7px}
+}
 </style></head>
 <body><header><b>짹!　<small>짹짹클럽 · V4.3</small></b><div><button class="quick" onclick="toggleGuide()">족보 보기</button> <button onclick="help()">규칙</button> <button id="exit" hidden onclick="leave()">나가기</button></div></header>
 <main id="app"></main><dialog id="pop"><div id="info"></div><form method="dialog"><button class="wide primary">닫기</button></form></dialog>
@@ -112,7 +138,7 @@ function render(msg=''){
 let me=ps[0];
 if(foldedGuide!==!!me.rem.length)guideMode=foldedGuide=!!me.rem.length;
 if(A.className!=='playing reference')A.className='playing';
-A.innerHTML='<div class="tabletop"><div class="bar"><b>'+round+' / 6 라운드</b><span>'+(results?'정산 완료':caller>=0?'마지막 대응':ps[turn].name+' 차례')+'</span>'+button(fast?'빠르게':'기본 속도','fast=!fast;this.textContent=fast?&quot;빠르게&quot;:&quot;기본 속도&quot;','tiny')+'</div><section class="board"><div class="cpu">'+ps.slice(1).map((p,k)=>'<div class="seat '+(turn===k+1?'now':'')+'">'+bird(k+1,44)+'<b>'+p.name+' '+p.total+'점</b><small>'+p.h.length+'장 · '+p.t+'턴</small><b style="color:#996326">'+p.say+'</b>'+(caller===k+1?mini(shown):'')+'<div class="compact">'+p.rem.map(mini).join('')+'</div></div>').join('')+'</div><div class="bar"><div class="deckbox"><b>'+deck.length+'</b>패산</div><div class="center"><small>최근 버림패</small><div class="compact recent">'+(trash.slice(-3).map(mini).join('')||'—')+'</div></div>'+button('전체 보기','historyView()','tiny')+'</div></section><div id="result"></div><section class="panel"><div class="bar"><b>나 · '+me.total+'점</b><span class="tiny">'+me.t+'번째 차례 · '+(me.h.length===2?title(me.h):me.rem.length?'날개 접기':me.t>=4||caller>=0?'전환 조건 확인 가능':'4턴부터 날개 접기')+'</span></div><div class="rack" id="rack">'+me.h.map(tile).join('')+'</div><div class="compact">'+me.rem.map(mini).join('')+'</div><p class="tiny" style="margin:7px 0">'+(me.used?'능력 사용 완료':me.ab.length?'보유 · '+me.ab.map(x=>powers[x]).join(' / '):'특수 패 없음')+'</p><div class="tip" id="tip">'+msg+'</div><div class="actions" id="actions"></div></section><section class="panel"><h2>대전 기록</h2>'+events.slice(0,5).map(v=>'<div class="msg">'+v+'</div>').join('')+'<details><summary>이전 기록</summary>'+events.slice(5).map(v=>'<div class="msg">'+v+'</div>').join('')+'</details></section></div><aside class="panel" id="guide" aria-label="족보">'+guideHTML()+'</aside>'
+A.innerHTML='<aside class="panel side six" aria-label="6장 족보">'+book(false)+'</aside><div class="tabletop"><div class="bar"><b>'+round+' / 6 라운드</b><span>'+(results?'정산 완료':caller>=0?'마지막 대응':ps[turn].name+' 차례')+'</span>'+button(fast?'빠르게':'기본 속도','fast=!fast;this.textContent=fast?&quot;빠르게&quot;:&quot;기본 속도&quot;','tiny')+'</div><section class="board"><div class="cpu">'+ps.slice(1).map((p,k)=>'<div class="seat '+(turn===k+1?'now':'')+'">'+bird(k+1,44)+'<b>'+p.name+' '+p.total+'점</b><small>'+p.h.length+'장 · '+p.t+'턴</small><b style="color:#996326">'+p.say+'</b>'+(caller===k+1?mini(shown):'')+'<div class="compact">'+p.rem.map(mini).join('')+'</div></div>').join('')+'</div><div class="bar"><div class="deckbox"><b>'+deck.length+'</b>패산</div><div class="center"><small>최근 버림패</small><div class="compact recent">'+(trash.slice(-3).map(mini).join('')||'—')+'</div></div>'+button('전체 보기','historyView()','tiny')+'</div></section><div id="result"></div><section class="panel"><div class="bar"><b>나 · '+me.total+'점</b><span class="tiny">'+me.t+'번째 차례 · '+(me.h.length===2?title(me.h):me.rem.length?'날개 접기':me.t>=4||caller>=0?'전환 조건 확인 가능':'4턴부터 날개 접기')+'</span></div><div class="rack" id="rack">'+me.h.map(tile).join('')+'</div><div class="compact">'+me.rem.map(mini).join('')+'</div><p class="tiny" style="margin:7px 0">'+(me.used?'능력 사용 완료':me.ab.length?'보유 · '+me.ab.map(x=>powers[x]).join(' / '):'특수 패 없음')+'</p><div class="tip" id="tip">'+msg+'</div><div class="actions" id="actions"></div></section><section class="panel"><h2>대전 기록</h2>'+events.slice(0,5).map(v=>'<div class="msg">'+v+'</div>').join('')+'<details><summary>이전 기록</summary>'+events.slice(5).map(v=>'<div class="msg">'+v+'</div>').join('')+'</details></section></div><aside class="panel side two" aria-label="2장 족보">'+book(true)+'</aside><aside class="panel" id="guide" aria-label="족보">'+guideHTML()+'</aside>'
 }
 function select(i){sel=i;$('rack').innerHTML=ps[0].h.map(tile).join('');$('confirm').disabled=false}
 function ask(msg,opts,choose=false){
