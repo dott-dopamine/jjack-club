@@ -1,7 +1,7 @@
 /* Original Jjack Club practice game. Pure local rules; no account or currency access. */
 (function(global){
 'use strict';
-const families=[{name:'씨앗',icon:'🌾'},{name:'잎새',icon:'🍃'},{name:'깃털',icon:'🪶'},{name:'나뭇가지',icon:'🪵'},{name:'열매',icon:'🫐'}];
+const families=[{name:'씨앗',icon:'🌾'},{name:'잎새',icon:'🍃'},{name:'깃털',icon:'🪶'},{name:'열매',icon:'🫐'}];
 const goals=[
  {name:'알록달록',desc:'서로 다른 문양 3개면 +3점',test:t=>new Set(t.map(x=>x.f)).size===3},
  {name:'작은 보물',desc:'숫자가 모두 4 이하면 +3점',test:t=>t.every(x=>x.n<=4)},
