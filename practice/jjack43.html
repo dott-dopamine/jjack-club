@@ -27,8 +27,45 @@ main{max-width:760px}header{padding:10px 14px}button{touch-action:manipulation}b
 @media(max-width:400px){.board{padding:8px}.rack{gap:3px}.rack .tile b{font-size:19px}.seat{font-size:11px}.seat small{font-size:10px}.rack .tile .mark{font-size:20px}.actions button{font-size:13px}}
 </style><meta name="robots" content="noindex,nofollow"><style>
 .book{font-size:13px}.book h2{font-size:16px;margin:0 0 8px}.entry{border-top:1px dashed var(--line);padding:6px 0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px}.entry small{display:block;font-size:12px}.entry b{color:#754823}.entry .mini{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;padding:1px;width:23px;font-size:12px;gap:0}.entry svg{width:14px;height:14px}.book p{margin:6px 0}#pop{overflow:auto}#pop form{position:sticky;bottom:0;background:var(--paper)}.quick{padding:5px 9px;background:#ffebae;min-height:38px} @media(max-width:390px){.entry .mini{width:20px;margin:0}.entry{font-size:12px}.entry small{font-size:11px}.entry svg{width:12px}header button{padding:6px}}
+</style><style>
+main.playing{width:100%;max-width:1160px;grid-template-columns:minmax(0,1fr) clamp(340px,34vw,390px);align-items:start;gap:14px}
+.tabletop{min-width:0;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+#result:empty{display:none}
+#guide{position:sticky;top:10px;align-self:start;background:#fffdf6}
+#guide .actions{margin-bottom:10px}
+#guide .entry{padding:clamp(4px,calc(4vh - 22px),12px) 0}
+#guide .entry>div:last-child{display:flex;gap:2px}
+#guide .entry .mini{width:24px}
+#guide p{font-size:12px}
+#guide .book h2{font-size:14px}
+#guide .backboard{display:none}
+@media(min-width:841px) and (max-height:760px){
+.playing .board{padding:8px}.playing .cpu{margin:0 0 6px}.playing .rack{margin:9px 0}.tabletop{gap:5px}
+#guide .entry{padding:3px 0}.playing .tip{padding:6px;margin-bottom:6px}
+}
+@media(max-width:840px){
+main.playing{max-width:760px;display:block}
+#guide{display:none;position:static;grid-row:2;padding:6px 9px}
+.playing.reference #guide{display:block}
+.playing.reference .board{display:none}
+#guide .backboard{display:block}
+#guide .entry{padding:2px 0;line-height:1.22}
+#guide .entry .mini{width:19px;font-size:11px}
+#guide .mini .mark{font-size:12px}
+#guide .actions{margin-bottom:3px}
+#guide .actions button{font-size:12px;padding:4px}
+#guide .book h2,#guide p{display:none}
+.playing.reference .rack{margin:7px 0}
+.playing.reference .tip{padding:5px;margin-bottom:5px}
+header{padding:5px 8px}header small{display:none}
+}
+@media(max-width:840px) and (max-height:710px){
+#guide .entry>div:last-child{display:none}#guide .entry>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:4px}
+#guide .entry{grid-template-columns:1fr;padding:3px 0}
+}
+@media(max-width:840px){.tabletop{display:contents}.tabletop>*{min-width:0}main.playing{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}}
 </style></head>
-<body><header><b>짹!　<small>짹짹클럽 · V4.3</small></b><div><button class="quick" onclick="showBook()">족보 보기</button> <button onclick="help()">규칙</button> <button id="exit" hidden onclick="leave()">나가기</button></div></header>
+<body><header><b>짹!　<small>짹짹클럽 · V4.3</small></b><div><button class="quick" onclick="toggleGuide()">족보 보기</button> <button onclick="help()">규칙</button> <button id="exit" hidden onclick="leave()">나가기</button></div></header>
 <main id="app"></main><dialog id="pop"><div id="info"></div><form method="dialog"><button class="wide primary">닫기</button></form></dialog>
 <script>
 'use strict';
@@ -53,7 +90,7 @@ function mini(t){return '<span class="mini" style="color:'+colors[f(t)]+'">'+mar
 function tile(t,i=-1){let active=i>=0&&pick;return '<button class="tile '+(t===fresh?'new':'')+'" style="color:'+colors[f(t)]+';opacity:1" '+(active?'onclick="select('+i+')" aria-pressed="'+(sel===i)+'"':'disabled')+'>'+mark(t)+'<b>'+nums[t%13]+'</b><small>'+suits[f(t)]+'</small></button>'}
 let n=3,ps,round,first,turn,deck,trash,events,caller,shown,duel,epoch=0,fast=false,sel=-1,pick=false,fresh=-1,results,answer;
 const button=(text,code,cls='')=>'<button class="'+cls+'" onclick="'+code+'">'+text+'</button>';
-function home(){epoch++;if(answer)answer(-99);$('pop').close();$('exit').hidden=true;fresh=-1;pick=false;A.innerHTML='<section class="start center">'+bird(0,111)+'<h1 class="big">짹!</h1><p>족보를 완성할까, 먼저 승부를 걸까?</p><div class="rack">'+[5,24,35,51].map(t=>tile(t)).join('')+'</div></section><section class="panel"><h2>연습 인원</h2><div class="actions" style="margin-top:10px">'+[2,3,4,5].map(x=>button(x+'인','n='+x+';home()',x===n?'primary':'')).join('')+'</div><p class="center muted" style="margin:12px">나 + CPU '+(n-1)+'명 · 6라운드</p>'+button('연습 시작하기','start()','primary wide')+'</section><section class="panel">'+book(0)+book(1)+'</section><section class="panel"><h2>처음이라면</h2><p>한 장을 뽑아 6장 족보를 완성하면 즉시 승리! 아니면 한 장을 버려요. 네 번째 차례부터 날개를 접고 두 장으로 짹!을 외칠 수 있어요.</p></section><small class="center">씨앗·전적에 반영되지 않아요. 새로고침하면 연습이 종료돼요.</small>'}
+function home(){guideMode=false;A.className="";epoch++;if(answer)answer(-99);$('pop').close();$('exit').hidden=true;fresh=-1;pick=false;A.innerHTML='<section class="start center">'+bird(0,111)+'<h1 class="big">짹!</h1><p>족보를 완성할까, 먼저 승부를 걸까?</p><div class="rack">'+[5,24,35,51].map(t=>tile(t)).join('')+'</div></section><section class="panel"><h2>연습 인원</h2><div class="actions" style="margin-top:10px">'+[2,3,4,5].map(x=>button(x+'인','n='+x+';home()',x===n?'primary':'')).join('')+'</div><p class="center muted" style="margin:12px">나 + CPU '+(n-1)+'명 · 6라운드</p>'+button('연습 시작하기','start()','primary wide')+'</section><section class="panel">'+book(0)+book(1)+'</section><section class="panel"><h2>처음이라면</h2><p>한 장을 뽑아 6장 족보를 완성하면 즉시 승리! 아니면 한 장을 버려요. 네 번째 차례부터 날개를 접고 두 장으로 짹!을 외칠 수 있어요.</p></section><small class="center">씨앗·전적에 반영되지 않아요. 새로고침하면 연습이 종료돼요.</small>'}
 const samples=[[7,8,9,10,11,12],[15,16,17,18,19,20],[5,18,31,44,9,22],[1,14,27,6,19,45],[26,28,30,33,36,38],[0,14,28,42,4,18],[3,17,5,19,7,21],[2,15,20,33,36,49]],duos=[[12,25],[11,37],[5,44],[29,30],[3,17],[40,49],[1,36]],conditions=['A 한 쌍','J·Q·K 중 한 쌍','2~10 중 한 쌍','같은 문양 연속','다른 문양 연속','같은 문양','그 외'];
 function book(two){return '<div class="book"><h2>'+(two?'2장 족보 · 강한 순서':'6장 족보 · 완성 즉시 승리')+'</h2>'+(two?duos:samples).map((h,i)=>'<div class="entry"><div><b>'+(two?(i+1)+'위 '+pairs[7-i]:ranks[i+1]+' · '+points[i+1]+'점')+'</b><small>'+(two?conditions[i]:desc[i+1])+'</small></div><div aria-label="'+h.map(lab).join(', ')+'">'+h.map(mini).join('')+'</div></div>').join('')+'<p>'+(two?'전원 포기 +3점 · 승리 +5점 · 공동 승리 +2점 · 패배 −2점 · 포기 0점':'A는 A~6 또는 9~A 연속에 쓸 수 있어요.')+'</p></div>'}
 function showBook(two=false){popup('<div class="actions"><button onclick="showBook(false)" class="'+(!two?'primary':'')+'">6장 족보</button><button onclick="showBook(true)" class="'+(two?'primary':'')+'">2장 족보</button></div><br>'+book(two))}
@@ -62,8 +99,20 @@ function leave(){popup('<h2>연습을 종료할까요?</h2><p>이번 게임 점�
 function help(){popup('<h2>족보 노트</h2><p>5장으로 시작해 한 장을 뽑아요. 6장 족보가 완성되면 즉시 승리해요. 미완성이면 한 장을 공개로 버려요.</p>'+ranks.slice(1).map((v,i)=>'<div class="scoreline"><b>'+v+' · '+points[i+1]+'점</b><br>'+desc[i+1]+'</div>').join('')+'<p>A는 가장 높고 연속 조합에서는 1도 가능해요.</p><h2>날개 접기</h2><p>네 번째 차례부터 버릴 네 장이 문양 2+2이며 같은 숫자 한 쌍 이상이면 두 장으로 전환해요. 이후 한 장씩 뽑고 버려요. 짹!을 외치면 한 장을 공개하고 손패를 고정해요.</p><p>상대는 마지막 한 차례에 6장 족보로 즉시 이기거나, 문양 2+2만 맞춰 전환 후 도전할 수 있어요. 이미 접었다면 교체 없이도 도전 가능해요.</p><h2>두 장 족보 · 높은 순</h2><p>황금 참새 AA<br>왕관 참새 KK~JJ<br>쌍둥이 참새 10쌍~2쌍<br>무지개 날개 같은 문양 연속<br>나란히 비행 다른 문양 연속<br>한 둥지 같은 문양<br>홀로 비행 그 외</p><p>동급은 높은 숫자 우선. 한 둥지와 홀로 비행은 합계 후 높은 숫자로 비교해요. A는 14점, A·2는 가장 낮은 연속이에요.</p><p>전원 포기 +3, 승리 +5, 공동 승리 +2, 패배 −2, 포기 0. 선언 없이 일반 패 소진 시 무승부.</p><h2>특수 패 · 각 1장</h2><p>뽑으면 별도 보관 후 일반 패를 계속 뽑아요. 한 사람당 라운드 1회 사용해요. 뽑기 대체 능력은 다음 차례부터 써요.</p>'+powers.map((v,i)=>'<p><b>'+v+'</b><br>'+effects[i]+'</p>').join(''))}
 function historyView(){popup('<h2>버림패 · 최신순</h2><p>'+[...trash].reverse().map(mini).join(' ')+'</p>'+ps.filter(p=>p.rem.length).map(p=>'<p>'+p.name+'의 공개 제거 패<br>'+p.rem.map(mini).join(' ')+'</p>').join(''))}
 function log(s){events.unshift(s)}
+let guideMode=false,foldedGuide=false;
+function guideHTML(){
+return '<div class="actions">'+button('6장 족보','switchGuide(false)',guideMode?'':'primary')+button('2장 족보','switchGuide(true)',guideMode?'primary':'')+button('대전판','toggleGuide()','backboard')+'</div>'+book(guideMode)
+}
+function switchGuide(two){guideMode=two;$('guide').innerHTML=guideHTML()}
+function toggleGuide(){
+if(!$('guide')||window.matchMedia('(min-width:841px)').matches)return showBook(guideMode);
+A.className=A.className==='playing'?'playing reference':'playing'
+}
 function render(msg=''){
-let me=ps[0];A.innerHTML='<div class="bar"><b>'+round+' / 6 라운드</b><span>'+(results?'정산 완료':caller>=0?'마지막 대응':ps[turn].name+' 차례')+'</span>'+button(fast?'빠르게':'기본 속도','fast=!fast;this.textContent=fast?&quot;빠르게&quot;:&quot;기본 속도&quot;','tiny')+'</div><section class="board"><div class="cpu">'+ps.slice(1).map((p,k)=>'<div class="seat '+(turn===k+1?'now':'')+'">'+bird(k+1,44)+'<b>'+p.name+' '+p.total+'점</b><small>'+p.h.length+'장 · '+p.t+'턴</small><b style="color:#996326">'+p.say+'</b>'+(caller===k+1?mini(shown):'')+'<div class="compact">'+p.rem.map(mini).join('')+'</div></div>').join('')+'</div><div class="bar"><div class="deckbox"><b>'+deck.length+'</b>패산</div><div class="center"><small>최근 버림패</small><div class="compact recent">'+(trash.slice(-3).map(mini).join('')||'—')+'</div></div>'+button('전체 보기','historyView()','tiny')+'</div></section><div id="result"></div><section class="panel"><div class="bar"><b>나 · '+me.total+'점</b><span class="tiny">'+me.t+'번째 차례 · '+(me.h.length===2?title(me.h):me.rem.length?'날개 접기':me.t>=4||caller>=0?'전환 조건 확인 가능':'4턴부터 날개 접기')+'</span></div><div class="rack" id="rack">'+me.h.map(tile).join('')+'</div><div class="compact">'+me.rem.map(mini).join('')+'</div><p class="tiny" style="margin:7px 0">'+(me.used?'능력 사용 완료':me.ab.length?'보유 · '+me.ab.map(x=>powers[x]).join(' / '):'특수 패 없음')+'</p><div class="tip" id="tip">'+msg+'</div><div class="actions" id="actions"></div></section><section class="panel">'+book(me.rem.length?1:0)+'</section><section class="panel"><h2>대전 기록</h2>'+events.slice(0,5).map(v=>'<div class="msg">'+v+'</div>').join('')+'<details><summary>이전 기록</summary>'+events.slice(5).map(v=>'<div class="msg">'+v+'</div>').join('')+'</details></section>'
+let me=ps[0];
+if(foldedGuide!==!!me.rem.length)guideMode=foldedGuide=!!me.rem.length;
+if(A.className!=='playing reference')A.className='playing';
+A.innerHTML='<div class="tabletop"><div class="bar"><b>'+round+' / 6 라운드</b><span>'+(results?'정산 완료':caller>=0?'마지막 대응':ps[turn].name+' 차례')+'</span>'+button(fast?'빠르게':'기본 속도','fast=!fast;this.textContent=fast?&quot;빠르게&quot;:&quot;기본 속도&quot;','tiny')+'</div><section class="board"><div class="cpu">'+ps.slice(1).map((p,k)=>'<div class="seat '+(turn===k+1?'now':'')+'">'+bird(k+1,44)+'<b>'+p.name+' '+p.total+'점</b><small>'+p.h.length+'장 · '+p.t+'턴</small><b style="color:#996326">'+p.say+'</b>'+(caller===k+1?mini(shown):'')+'<div class="compact">'+p.rem.map(mini).join('')+'</div></div>').join('')+'</div><div class="bar"><div class="deckbox"><b>'+deck.length+'</b>패산</div><div class="center"><small>최근 버림패</small><div class="compact recent">'+(trash.slice(-3).map(mini).join('')||'—')+'</div></div>'+button('전체 보기','historyView()','tiny')+'</div></section><div id="result"></div><section class="panel"><div class="bar"><b>나 · '+me.total+'점</b><span class="tiny">'+me.t+'번째 차례 · '+(me.h.length===2?title(me.h):me.rem.length?'날개 접기':me.t>=4||caller>=0?'전환 조건 확인 가능':'4턴부터 날개 접기')+'</span></div><div class="rack" id="rack">'+me.h.map(tile).join('')+'</div><div class="compact">'+me.rem.map(mini).join('')+'</div><p class="tiny" style="margin:7px 0">'+(me.used?'능력 사용 완료':me.ab.length?'보유 · '+me.ab.map(x=>powers[x]).join(' / '):'특수 패 없음')+'</p><div class="tip" id="tip">'+msg+'</div><div class="actions" id="actions"></div></section><section class="panel"><h2>대전 기록</h2>'+events.slice(0,5).map(v=>'<div class="msg">'+v+'</div>').join('')+'<details><summary>이전 기록</summary>'+events.slice(5).map(v=>'<div class="msg">'+v+'</div>').join('')+'</details></section></div><aside class="panel" id="guide" aria-label="족보">'+guideHTML()+'</aside>'
 }
 function select(i){sel=i;$('rack').innerHTML=ps[0].h.map(tile).join('');$('confirm').disabled=false}
 function ask(msg,opts,choose=false){
@@ -73,7 +122,7 @@ const left=()=>deck.filter(x=>x<52).length,can=(p,k)=>!p.used&&p.ab.includes(k);
 function use(p,k){p.used=true;p.ab.splice(p.ab.indexOf(k),1);log(p.name+' · '+powers[k]+' 사용')}
 function discard(p,k){let x=p.h.splice(k,1)[0];trash.push(x);log(p.name+' · '+mini(x)+' 버림');fresh=-1}
 function start(){ps=range(n).map(i=>({id:i,name:names[i],total:0}));first=Math.floor(Math.random()*n);round=0;$('exit').hidden=false;next()}
-function next(){epoch++;round++;results=false;deck=shuffle(range(52));ps.forEach(p=>Object.assign(p,{h:deck.splice(0,5),t:0,used:false,ab:[],rem:[],say:'',peek:null}));deck.push(52,53,54,55,56,57);shuffle(deck);events=[];trash=[];caller=-1;duel=[];turn=(first+round-1)%n;log(ps[turn].name+' 선');loop(epoch)}
+function next(){guideMode=foldedGuide=false;epoch++;round++;results=false;deck=shuffle(range(52));ps.forEach(p=>Object.assign(p,{h:deck.splice(0,5),t:0,used:false,ab:[],rem:[],say:'',peek:null}));deck.push(52,53,54,55,56,57);shuffle(deck);events=[];trash=[];caller=-1;duel=[];turn=(first+round-1)%n;log(ps[turn].name+' 선');loop(epoch)}
 async function loop(id){
 try{while(id===epoch&&!results){
 if(turn===caller){settle();return}
