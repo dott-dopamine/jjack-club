@@ -16,11 +16,11 @@
 <section class="panel" id="result-panel" hidden><div class="row"><h2>이번 둥지 결과</h2><small>기본 3점 + 족보 + 목표</small></div><div id="results" class="results"></div><p id="winner" class="final" hidden></p><button id="next" class="primary wide">다음 라운드</button></section>
 <p id="status" role="status"></p>
 </section>
-<details class="panel"><summary>📖 수집전 규칙 및 족보</summary><p>매 라운드 각자 4장을 받고, 광장에서 순서대로 한 장씩 골라 5장을 만들어요. 시작 순서는 라운드마다 한 자리씩 돌아갑니다.</p><p>패 3장을 골라 제출하세요. 기본 3점과 가장 높은 족보 하나, 공동 목표 달성 시 3점을 얻어요. 6라운드 누적 점수가 가장 높은 참새가 승리합니다. 동점이면 공동 우승이에요.</p><p><b>세쌍둥이 +9</b> 같은 숫자 3장 · <b>한 종류 둥지 +6</b> 같은 문양 3장 · <b>숫자 사다리 +5</b> 연속 숫자 3장 · <b>다채로운 둥지 +3</b> 서로 다른 문양 3장 · <b>숫자 짝 +2</b> 같은 숫자 2장.</p><p>문양 5종, 숫자 1~8의 총 40개 패를 매 라운드 새로 섞어요.</p></details>
+<details class="panel"><summary>📖 수집전 규칙 및 족보</summary><p>매 라운드 각자 4장을 받고, 광장에서 순서대로 한 장씩 골라 5장을 만들어요. 시작 순서는 라운드마다 한 자리씩 돌아갑니다.</p><p>패 3장을 골라 제출하세요. 기본 3점과 가장 높은 족보 하나, 공동 목표 달성 시 3점을 얻어요. 6라운드 누적 점수가 가장 높은 참새가 승리합니다. 동점이면 공동 우승이에요.</p><p><b>세쌍둥이 +9</b> 같은 숫자 3장 · <b>한 종류 둥지 +6</b> 같은 문양 3장 · <b>숫자 사다리 +5</b> 연속 숫자 3장 · <b>다채로운 둥지 +3</b> 서로 다른 문양 3장 · <b>숫자 짝 +2</b> 같은 숫자 2장.</p><p>문양 4종, 숫자 1~8의 총 32개 패를 매 라운드 새로 섞어요.</p></details>
 <p class="notice">개발판 · CPU 연습 전용 · 실제 씨앗, 회원 기록 및 참새작에 영향을 주지 않습니다.</p>
 </main><script src="engine.js"></script><script>
 'use strict';
-const E=NestMarket,$=id=>document.getElementById(id),colors=['#8d743e','#4d843e','#7973a4','#936d49','#a44c71'];let state=null,count=2,selected=new Set();
+const E=NestMarket,$=id=>document.getElementById(id),colors=['#8d743e','#4d843e','#7973a4','#a44c71'];let state=null,count=2,selected=new Set();
 function node(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
 function tile(t,action,checked=false){const f=E.families[t.f],b=node(action?'button':'div','tile');b.style.setProperty('--family',colors[t.f]);if(action){b.type='button';b.setAttribute('aria-label',f.name+' '+t.n);b.onclick=action;if(state.phase==='choose')b.setAttribute('aria-pressed',String(checked))}else b.setAttribute('aria-disabled','true');b.append(node('em','',f.icon),node('strong','',t.n),node('small','',f.name));return b}
 function showPreview(){const chosen=state.players[0].hand.filter(t=>selected.has(t.id));$('hand-note').textContent=state.phase==='choose'?selected.size+'/3 선택':'5장 중 3장 선택';$('submit').disabled=state.phase!=='choose'||selected.size!==3;const p=$('preview');p.replaceChildren();if(state.phase!=='choose'){p.textContent='광장에서 패를 가져오면 족보를 만들 수 있어요.';return}if(chosen.length===3){const s=E.combo(chosen,state.goal);p.append(node('b','',s.total+'점'),document.createTextNode(' · '+s.name+' +'+s.pattern+(s.bonus?' · 목표 +3':'')))}else p.textContent='패 3장을 선택하면 예상 점수를 확인할 수 있어요.'}
