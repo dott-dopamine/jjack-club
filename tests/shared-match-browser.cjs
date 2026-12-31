@@ -51,12 +51,18 @@ async function checkPrivateEstimate(page){
  });
  assert.ok(!result.off&&!result.locked);
  assert.match(result.initial,/현재 4점 미달/);
- assert.match(result.selected,/현재 4점 미달 → 버리면 순쯔 1점/);
+ assert.match(result.selected,/현재 4점 미달 → 버리면 예상 3점/);
  assert.deepEqual(await page.evaluate(()=>{
   const score=(ids,mode='large',open=[])=>jjEstimateHand({mode,dora:{id:41}},ids,open).text;
   return [score([13,17,18,24,25]),score([13,17,18,24,25,14]),score([13,17,18,24,25,12]),score([5,6,7,9,13]),score([5,9],'large',[12,13,14]),score([5,6,9,17,25,33,41],'small')];
- }),['완성된 족보 없음','5점','6점','커쯔 2점','부분 합계 1점','머리 2점']);
- assert.match(result.detail,/적패 1점/);
+ }),['보너스 1점','5점','6점','커쯔 2점','예상 2점','예상 3점']);
+ assert.match(result.detail,/선택한 패를 버리면 예상 3점.*적패 1점.*도라 1점/);
+ assert.deepEqual(await page.evaluate(()=>{
+  const g={mode:'large',dora:{id:25}};
+  const score=(h,o=[])=>jjEstimateHand(g,h,o).text;
+  const base=[5,13,21,33];
+  return [score([...base,24]),score(base),score([...base,26]),score([5,13],[24,26,27]),score([...base,47]),score([...base,40])];
+ }),['보너스 2점','완성된 족보 없음','보너스 1점','예상 5점','보너스 1점','완성된 족보 없음']);
  assert.match(result.disabled,/켜기/);
  assert.equal(result.restored,result.selected);
  assert.match(result.win,/쯔모 9점/);
