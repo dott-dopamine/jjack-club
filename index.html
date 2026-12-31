@@ -3398,6 +3398,19 @@ function jjEstimateReset(){
  jjEstimateBody.replaceChildren();
 }
 engineDialog.addEventListener('close',jjEstimateReset);
+function jjWaitText(valid,min){
+ if(!valid.length)return '최소 '+min+'점에 못 미쳐요';
+ const groups=new Map();
+ for(const [name,z] of valid){
+  if(!groups.has(z.points))groups.set(z.points,[]);
+  groups.get(z.points).push(name);
+ }
+ const rows=[...groups].sort(([a],[b])=>a-b);
+ const full=rows.map(([points,names])=>names.map(n=>n.replace(/^적/,'빨간 ')).join('·')+' 받으면 '+points+'점').join(' / ');
+ const short=rows.map(([points,names])=>names.join('·')+' → '+points+'점').join(' / ');
+ const best=rows[rows.length-1];
+ return full.length<=23?full:short.length<=22?short:best[1][0].replace(/^적/,'빨간 ')+' 받으면 '+best[0]+'점 외 '+(valid.length-1)+'종';
+}
 function jjEstimateHand(g,ids,open,seen){
  const min=rules11Min(g),target=g.mode==='small'?8:6;
  const score=h=>rules11Score(h,g.mode,g.dora.id,open);
@@ -3416,12 +3429,12 @@ function jjEstimateHand(g,ids,open,seen){
   }
   const entries=[...possible],valid=entries.filter(([,z])=>z.points>=min);
   if(entries.length){
-   const values=(valid.length?valid:entries).map(([,z])=>z.points),lo=Math.min(...values),hi=Math.max(...values);
-   return {text:(lo===hi?lo:lo+'~'+hi)+'점'+(valid.length?'':' 미달'),lines:entries.map(([n,z])=>n+' 추가 시 '+z.points+'점'+(z.points<min?' (미달)':'')+' · '+parts(z))};
+   
+   return {wait:jjWaitText(valid,min),lines:entries.map(([n,z])=>n.replace(/^적/,'빨간 ')+' 받으면 '+z.points+'점'+(z.points<min?' (미달)':'')+' · '+parts(z))};
   }
  }
  const tiles=ids.concat(open);
- return {text:'미완성',lines:['화료 형태 미완성 · 적패 '+tiles.filter(t=>t>=44||(t<40&&t%4===0)).length+'장 · 도라 '+tiles.filter(t=>Math.floor(t/4)===Math.floor(g.dora.id/4)).length+'장']};
+ return {wait:'한 장으로는 완성 불가',text:'미완성',lines:['화료 형태 미완성 · 적패 '+tiles.filter(t=>t>=44||(t<40&&t%4===0)).length+'장 · 도라 '+tiles.filter(t=>Math.floor(t/4)===Math.floor(g.dora.id/4)).length+'장']};
 }
 function jjRenderEstimate(g){
  const c=g?.controls;
@@ -3442,22 +3455,22 @@ function jjRenderEstimate(g){
  }else{
   const ids=g.hand.map(t=>t.id),open=(own.open||[]).map(t=>t.id),seen=new Set([...ids,g.dora.id,g.last?.id]);
   for(const p of g.players)for(const t of [...(p.discards||[]),...(p.open||[])])seen.add(t.id);
-  const label=win?(c.ron_score?'론':'쯔모'):ids.length+open.length===(g.mode==='small'?7:5)?'한 장 후':'현재';
+  const label=win?(c.ron_score?'론':'쯔모'):ids.length+open.length===(g.mode==='small'?7:5)?'받는 패에 따른 예상 점수':'현재';
   const current=win?{text:win.points+'점',lines:[win.parts.map(([k,n])=>k+' '+n+'점').join(' · ')]}:jjEstimateHand(g,ids,open,seen);
   const add=(name,z)=>{
-   jjEstimateBody.append(roomNode('b',name+' '+z.text));
+   jjEstimateBody.append(roomNode('b',z.wait&&name!=='현재'?name:name+' '+z.text));
    for(const line of z.lines)jjEstimateBody.append(roomNode('p',line));
   };
   add(label,current);
-  let summary=label+' '+current.text;
+  let summary=label==='현재'?'내 예상 · 현재 '+current.text:win?label+' '+current.text:current.wait;
   const selected=jjViewSelected();
   if(g.phase==='discard'&&g.turn===g.self&&ids.includes(selected)){
    const after=jjEstimateHand(g,ids.filter(id=>id!==selected),open,seen);
-   summary+=' → 버린 후 대기 '+after.text;
+   summary=(win?summary+' / ':'')+'버린 뒤 '+after.wait;
    add('버린 뒤 한 장 더 받으면',after);
   }
-  jjEstimateBody.append(roomNode('small','최소 '+rules11Min(g)+'점 · 선 보너스와 정산 제외. 대기 점수는 한 장을 더 받는 경우로, 보이는 패를 제외한 가정이며 실제 남은 패나 론 가능 여부를 보장하지 않아요.'));
-  button.textContent='내 예상 · '+summary+' ⓘ';button.classList.toggle('jj-long-score',summary.length>12);
+  jjEstimateBody.append(roomNode('small','화료 최소 '+rules11Min(g)+'점 · ‘적’ 표시는 빨간 패예요. 선 보너스와 정산은 제외해요. 보이는 패를 뺀 예상이라 실제 남은 패나 론 가능 여부는 달라질 수 있어요.'));
+  button.textContent=summary+' ⓘ';button.classList.toggle('jj-long-score',summary.length>23);
  }
  ruleHint.replaceChildren(button);
 }
