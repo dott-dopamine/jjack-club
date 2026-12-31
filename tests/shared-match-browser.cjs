@@ -289,6 +289,31 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
    console.log(width+'x'+height+' five-seat CPU mixed and reconnect checks OK');
    assert.deepEqual(errors,[],'page errors at '+width+'x'+height);
    console.log(width+'x'+height+' shared view and isolated commands OK',JSON.stringify({practice:practiceGeom,online:onlineGeom}));
+   await page.evaluate(async()=>{
+    const old=window.fetch,auth=ensureOwnerToken;
+    let data=[{id:10,text:'빨리해'}],seq=18;
+    try{
+     ensureOwnerToken=async()=>'mock';
+     window.fetch=async(u,o)=>{
+      if(!String(u).includes('jjack_phrase_'))return old(u,o);
+      if(u.endsWith('save')){
+       if(o.headers.Authorization!=='Bearer mock')throw Error();
+       const {p_id,p_text}=JSON.parse(o.body);
+       const entry={id:++seq,text:p_text};
+       if(p_id===null)data.push(entry);else data=data.map(x=>x.id===p_id?entry:x);
+      }
+      return {ok:true,json:async()=>data};
+     };
+     jjAdminBox.open=true;await new Promise(resolve=>jjAdminBox.addEventListener('toggle',resolve,{once:true}));
+     await new Promise(f=>setTimeout(f,10));
+     for(const [i,t] of [[0,'짹짹!'],[1,'느긋하게']]){
+      const form=jjRows.children[i];form.querySelector('input').value=t;form.querySelector('button').click();
+      await new Promise(f=>setTimeout(f,10));
+     }
+     await jjRefreshPhrases();
+     if([...jjPhraseGrid.children].map(b=>b.textContent).join('/')!=='느긋하게/짹짹!')throw Error('phrase save');
+    }finally{window.fetch=old;ensureOwnerToken=auth}
+   });
    await page.close();
   }
  }finally{await browser.close();server.close();}
