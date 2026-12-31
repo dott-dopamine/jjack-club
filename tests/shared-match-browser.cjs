@@ -50,7 +50,7 @@ async function checkPrivateEstimate(page){
   set(g);return {off,before,initial,selected,after,detail,disabled,restored,win,locked};
  });
  assert.ok(!result.off&&!result.locked);
- assert.match(result.initial,/현재 4점 미달/);
+ assert.match(result.initial,/내 예상 · 현재 4점 미달/);
  assert.match(result.selected,/버린 후 대기 5점/);
  assert.match(result.detail,/적패 1점/);
  assert.match(result.disabled,/켜기/);
@@ -188,10 +188,13 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
    await page.waitForFunction(()=>jjPracticeState?.players[0].discards.length===1||jjPracticeState?.phase==='ended');
    const engine=page.frames().find(f=>f.parentFrame()===page.mainFrame());
    assert.ok(engine);
+   assert.equal(await page.evaluate(()=>jjPracticeState.players.some(p=>'final_hand' in p)),false);
    await engine.evaluate(()=>{if(!game.ended)finish(-1,'무승부',null)});
    await page.waitForFunction(()=>jjPracticeState?.series?.intermission===true);
    assert.equal(await page.locator('#engine-pass').textContent(),'다시 한 판');
    await page.locator('#jj-round-details-button').click();assert.equal(await page.locator('#jj-round-details').evaluate(e=>e.open),true);
+   assert.equal(await page.locator('#jj-round-details .jj-final-seat').count(),await page.evaluate(()=>jjPracticeState.players.length));
+   assert.ok(await page.locator('#jj-round-details .jj-final-tiles').first().isVisible());
    await page.locator('#jj-round-details button').first().click();
    const old=await page.evaluate(()=>jjPracticeState.id);
    await page.locator('#engine-pass').click();
