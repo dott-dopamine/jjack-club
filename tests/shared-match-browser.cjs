@@ -31,13 +31,16 @@ async function checkResponseLayout(page,label){
 }
 // Measure every seat, not just the self card, through draw/select/discard.
 async function checkHandLayout(page,label){
- const measure=()=>page.evaluate(()=>{const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10)};const h=document.getElementById('engine-hand');return {hand:rect(h),table:rect(document.querySelector('.jj-match-table')),status:rect(document.getElementById('engine-status')),middle:rect(document.querySelector('.jj-match-center>.engine-middle')),last:rect(document.querySelector('#engine-last>span:last-child')),seats:[...document.querySelectorAll('#engine-players .engine-person')].map(rect),tiles:[...h.querySelectorAll('.engine-pick')].map(rect),scroll:h.scrollHeight,client:h.clientHeight,notice:document.getElementById('live-match-msg').textContent,gridRows:getComputedStyle(document.querySelector('.jj-match-table')).gridTemplateRows};});
+ const measure=()=>page.evaluate(()=>{const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10)};const h=document.getElementById('engine-hand');return {hand:rect(h),table:rect(document.querySelector('.jj-match-table')),status:rect(document.getElementById('engine-status')),middle:rect(document.querySelector('.jj-match-center>.engine-middle')),last:rect(document.querySelector('#engine-last>span:last-child')),seats:[...document.querySelectorAll('#engine-players .engine-person')].map(rect),tiles:[...h.querySelectorAll('button.engine-pick')].map(rect),scroll:h.scrollHeight,client:h.clientHeight,notice:document.getElementById('live-match-msg').textContent,gridRows:getComputedStyle(document.querySelector('.jj-match-table')).gridTemplateRows};});
  const fixed=(a,b,phase)=>{assert.equal(a.notice,'',label+' '+phase+' unexpected baseline notice');assert.equal(b.notice,'',label+' '+phase+' unexpected connection notice');for(const k of ['hand','table','status','middle','last'])for(let i=0;i<4;i++)assert.ok(Math.abs(a[k][i]-b[k][i])<=1,label+' '+phase+' '+k+' moved '+JSON.stringify({a,b}));for(let n=0;n<a.seats.length;n++)for(let i=0;i<4;i++)assert.ok(Math.abs(a.seats[n][i]-b.seats[n][i])<=1,label+' '+phase+' seat '+n+' moved '+JSON.stringify({a,b}));};
  const original=await page.evaluate(()=>structuredClone(jjViewMatch()));
  const drawId=await page.evaluate(()=>{const g=jjViewMatch();return Array.from({length:48},(_,i)=>i).find(i=>!g.hand.some(t=>t.id===i)&&i!==g.dora.id)});
  const set=async (phase,lastId=drawId)=>page.evaluate(({g,drawId,phase,lastId})=>{const next=structuredClone(g);if(phase==='discard'){next.phase='discard';next.drawn=drawId;next.hand.push({id:drawId});next.players.find(p=>p.seat===next.self).count++;next.wall_count--;}else if(phase==='after'){next.phase='response';next.can_pass=false;next.last={id:lastId,seat:next.self};next.players.find(p=>p.seat===next.self).discards.push({id:lastId});next.wall_count--;}if(jjPracticeState){jjPracticeState=next;jjPracticeSelected=null;}else{liveMatch=next;liveSelected=null;}renderMatchView();},{g:original,drawId,phase,lastId});
  await set('draw');const before=await measure();
  await set('discard');const drawn=await measure();fixed(before,drawn,'draw');
+ assert.equal(drawn.tiles.length,before.tiles.length+1);
+ const samePositions=(a,b)=>a.tiles.forEach((r,j)=>r.forEach((v,i)=>assert.ok(Math.abs(v-b.tiles[j][i])<=1,label+' tile moved '+JSON.stringify({a:a.tiles,b:b.tiles}))));
+ samePositions(before,drawn);
  const picks=page.locator('#engine-hand .engine-pick');
  for(const index of [0,drawn.tiles.length-1]){
   await picks.nth(index).click();const selected=await measure();fixed(drawn,selected,'select');
@@ -49,7 +52,7 @@ async function checkHandLayout(page,label){
   for(let j=0;j<drawn.tiles.length;j++)if(j!==index)for(let i=0;i<4;i++)assert.ok(Math.abs(drawn.tiles[j][i]-selected.tiles[j][i])<=1,label+' unselected tile moved');
   await set('discard');
  }
- for(const tile of new Set([drawId,4,44,47])){await set('after',tile);fixed(before,await measure(),'discard tile '+tile);}
+ for(const tile of new Set([drawId,4,44,47])){await set('after',tile);const after=await measure();fixed(before,after,'discard tile '+tile);samePositions(before,after);}
  await set('draw');
 }
 // Reproduce an unusual claim order and the reported short laptop board.
@@ -167,6 +170,30 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
    await page.evaluate(()=>liveRequest('list'));
    assert.ok(geometryPolls>0,'geometry poll reached controlled snapshot fixture');
    assert.equal(await page.locator('#live-match-msg').textContent(),'','normal poll must not show a connection error');
+   // A slow list poll must yield to the user's command, with no duplicate writes or error flash.
+   const probe=await page.evaluate(async()=>{
+    const original=window.fetch,base=structuredClone(liveMatch),sent=[];
+    let cancelled=0;
+    try {
+     window.fetch=(url,options)=>{
+      const body=JSON.parse(options.body);
+      if(body.action==='list')return new Promise((resolve,reject)=>options.signal.addEventListener('abort',()=>{cancelled++;reject(new DOMException('cancel','AbortError'))}));
+      sent.push([body.action,body.revision,body.tile]);
+      return Promise.resolve({json:async()=>({ok:true,match:structuredClone(base)})});
+     };
+     for(const action of ['draw','discard']){
+      const pending=liveRequest('list');
+      const extra=action==='discard'?{tile:base.hand[0].id}:{};
+      void liveRequest(action,extra);void liveRequest(action,extra);
+      if(document.getElementById('live-match-msg').textContent)throw Error('queue added layout text');
+      await pending;
+     }
+     return {sent,cancelled,rev:base.revision,tile:base.hand[0].id,lost:v15TransportLost,busy:liveBusy,waiting:jjMatchPollInterval({...base,phase:'draw',turn:-1})};
+    }finally{window.fetch=original;}
+   });
+   assert.equal(probe.cancelled,2);assert.equal(probe.busy,false);assert.equal(probe.lost,false);
+   assert.deepEqual(probe.sent,[['draw',probe.rev,undefined],['discard',probe.rev,probe.tile]]);
+   assert.equal(probe.waiting,650);
    const onlineGeom=await geom();
    await checkResponseLayout(page,'online '+width+'x'+height);
    await checkHandLayout(page,'online '+width+'x'+height);
