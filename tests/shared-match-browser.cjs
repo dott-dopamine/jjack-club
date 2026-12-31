@@ -230,6 +230,26 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
    assert.deepEqual(probe.sent,[['draw',probe.rev,undefined],['discard',probe.rev,probe.tile]]);
    assert.equal(probe.waiting,650);
    const onlineGeom=await geom();
+   await page.locator('#jj-emoji-toggle').click();
+   const picker=page.locator('#jj-emoji-picker');
+   assert.equal(await picker.locator('button').count(),19);
+   assert.ok(await picker.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1}));
+   const reaction=await page.evaluate(async()=>{
+    const original=window.fetch,g=liveMatch,other=g.players.find(p=>p.seat!==g.self);
+    const hand=()=>document.getElementById('engine-hand').getBoundingClientRect().top;
+    const before=hand();let sent;
+    try{
+     window.fetch=async(url,o)=>{sent=JSON.parse(o.body);return {json:async()=>({ok:true,reaction:{id:sent.emoji,until:new Date(Date.now()+4000).toISOString()},server_time:new Date().toISOString()})}};
+     jjEmojiPicker.querySelectorAll('button')[14].click();await Promise.resolve();await Promise.resolve();
+     const now=Date.now();v15Clock({server_time:new Date(now).toISOString()});
+     other.reaction={id:10,until:new Date(now+4000).toISOString()};jjRenderEmoji();
+     const labels=[...document.querySelectorAll('.jj-emoji-bubble.jj-phrase')].map(e=>e.textContent).sort();
+     const after=hand();delete other.reaction;jjEmojiLocal=null;jjRenderEmoji();
+     return {labels,action:sent?.action,id:sent?.emoji,before,after,expired:jjEmojiDuration({id:18,until:new Date(now-1).toISOString()},now),invalid:jjEmojiDuration({id:19,until:new Date(now+1000).toISOString()},now)};
+    }finally{window.fetch=original}
+   });
+   assert.deepEqual(reaction.labels,['누구야?','빨리해'].sort());assert.equal(reaction.id,14);assert.equal(reaction.action,'react');
+   assert.equal(reaction.before,reaction.after);assert.equal(reaction.expired+reaction.invalid,0);
    await checkResponseLayout(page,'online '+width+'x'+height);
    await checkPrivateEstimate(page);
    await checkHandLayout(page,'online '+width+'x'+height);
