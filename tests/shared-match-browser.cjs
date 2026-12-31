@@ -60,13 +60,14 @@ async function checkPublicMeldAndBoard(page,label){
   const rect=e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height}};
   const scroll=e=>({client:e.clientHeight,scroll:e.scrollHeight,top:e.scrollTop});
   const cards=[...table.querySelectorAll('.engine-person')];
-  return {checkFit:innerWidth>=1181&&innerHeight>=601&&!!table.querySelector('.jj-match-center>.jj-fixed-actions'),viewH:innerHeight,main:scroll(main),area:scroll(area),table:scroll(table),mainRect:rect(main),tableRect:rect(table),cards:cards.map(e=>({position:e.dataset.position,box:rect(e),children:[...e.children].filter(c=>c.getBoundingClientRect().height>0).map(c=>({name:c.className,box:rect(c)}))})),hand:rect(document.getElementById('engine-hand')),button:rect(document.getElementById('engine-draw'))};
+  return {checkFit:innerWidth>=1181&&innerHeight>=601&&!!table.querySelector('.jj-match-center>.jj-fixed-actions'),viewH:innerHeight,main:scroll(main),area:scroll(area),table:scroll(table),mainRect:rect(main),tableRect:rect(table),cards:cards.map(e=>({position:e.dataset.position,box:rect(e),portrait:rect(e.querySelector('.jj-portrait-card')),discards:rect(e.querySelector('.jj-player-discard')),children:[...e.children].filter(c=>c.getBoundingClientRect().height>0).map(c=>({name:c.className,box:rect(c)}))})),hand:rect(document.getElementById('engine-hand')),button:rect(document.getElementById('engine-draw'))};
  });
  const verifyFit=(m,phase)=>{
   if(!m.checkFit)return;
   for(const k of ['main','area','table'])assert.ok(m[k].scroll<=m[k].client+2&&m[k].top<=1,label+' '+phase+' '+k+' vertical overflow '+JSON.stringify(m[k]));
   for(const card of m.cards){
    assert.ok(card.box.top>=m.tableRect.top-2&&card.box.bottom<=m.tableRect.bottom+2&&card.box.bottom<=m.viewH+1,label+' '+phase+' clipped card '+JSON.stringify({card,table:m.tableRect}));
+   assert.ok(card.portrait.height>0&&card.portrait.bottom<=card.discards.top,label+' '+phase+' portrait overlaps discard strip '+JSON.stringify(card));
    for(const child of card.children)assert.ok(child.box.top>=card.box.top-2&&child.box.bottom<=card.box.bottom+2,label+' '+phase+' clipped card content '+JSON.stringify({card:card.box,child}));
   }
   for(const k of ['hand','button'])assert.ok(m[k].top>=m.mainRect.top-2&&m[k].bottom<=m.mainRect.bottom+2&&m[k].bottom<=m.viewH+1,label+' '+phase+' clipped '+k+' '+JSON.stringify(m[k]));
