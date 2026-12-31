@@ -37,7 +37,11 @@ async function checkPrivateEstimate(page){
   const test={...structuredClone(g),mode:'base',phase:'discard',turn:g.self,drawn:25,hand:[5,9,13,16,21,25].map(id=>({id})),dora:{id:10},last:null,controls:{},assist:false};
   const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
   const geometry=()=>[...document.querySelectorAll('.jj-match-table,.engine-person,#engine-hand,#engine-draw,#engine-status')].map(rect);
-  const text=()=>document.querySelector('#engine-hint .jj-estimate')?.textContent;
+  const text=()=>{
+   const b=document.querySelector('#engine-hint .jj-estimate');
+   if(b?.clientWidth&&b.scrollHeight>b.clientHeight+1)throw Error('score overflow '+innerWidth+' '+b.textContent+' '+b.clientHeight+'/'+b.scrollHeight);
+   return b?.textContent.replace(/\s/g,'');
+  };
   set(test);const off=text(),before=geometry();
   test.assist=true;renderMatchView();const initial=text();
   jjViewSelect(25);const selected=text(),after=geometry();
@@ -50,8 +54,12 @@ async function checkPrivateEstimate(page){
   set(g);return {off,before,initial,selected,after,detail,disabled,restored,win,locked};
  });
  assert.ok(!result.off&&!result.locked);
- assert.match(result.initial,/현재 4점 미달/);
- assert.match(result.selected,/현재 4점 미달 → 버리면 예상 3점/);
+ assert.match(result.initial,/순쯔2점\+적패1점\+도라1점=4점미달/);
+ assert.match(result.selected,/4점미달→버리면예상3점/);
+ assert.deepEqual(await page.evaluate(()=>[
+ jjEstimateHand({mode:'base',dora:{id:10}},[5,9,13,16,21],[]).formula,
+ jjEstimateHand({mode:'large',dora:{id:25}},[5,13],[24,26,27]).formula
+ ]),['순쯔 1점 + 적패 1점 + 도라 1점 = 3점','커쯔 2점 + 적패 1점 + 도라 3점 − 치·퐁 1점 = 5점']);
  assert.deepEqual(await page.evaluate(()=>{
   const score=(ids,mode='large',open=[])=>jjEstimateHand({mode,dora:{id:41}},ids,open).text;
   return [score([13,17,18,24,25]),score([13,17,18,24,25,14]),score([13,17,18,24,25,12]),score([5,6,7,9,13]),score([5,9],'large',[12,13,14]),score([5,6,9,17,25,33,41],'small')];
@@ -65,7 +73,7 @@ async function checkPrivateEstimate(page){
  }),['보너스 2점','완성된 족보 없음','보너스 1점','예상 5점','보너스 1점','완성된 족보 없음']);
  assert.match(result.disabled,/켜기/);
  assert.equal(result.restored,result.selected);
- assert.match(result.win,/쯔모 9점/);
+ assert.match(result.win,/쯔모·몸통2점\+도라7점=9점/);
  assert.deepEqual(result.before,result.after);
 }
 async function checkHandLayout(page,label){

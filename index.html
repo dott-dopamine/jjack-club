@@ -1341,7 +1341,7 @@ body.jj-online #engine-dialog.jj-real:not([data-mobile-pane="info"])[data-round-
 
 <style id="jj-private-estimate">
 body.jj-online #engine-dialog.jj-real #engine-hint>.jj-estimate{display:block;margin:auto;width:100%;height:100%;min-height:0;padding:0 1px;background:#36552f;color:#fffce8;font:800 clamp(14px,1.18vw,18px)/1.1 system-ui;border:0;border-radius:10px;cursor:pointer;text-align:center;white-space:normal}
-body.jj-online #engine-dialog.jj-real #engine-hint>.jj-estimate.jj-long-score{font-size:clamp(12px,1vw,14px)}
+body.jj-online #engine-dialog.jj-real #engine-hint>.jj-estimate.jj-long-score{font-size:clamp(12px,1vw,14px);line-height:1.05;word-break:keep-all;text-wrap:balance}
 .jj-final-hands{border-top:1px solid #d8d9be;margin-top:8px;overflow-wrap:anywhere;text-align:left}
 .jj-final-seat{padding:7px 0;border-bottom:1px solid #e2dfcd;font-size:14px}
 .jj-final-tiles,.jj-final-tiles>div{display:flex;align-items:center;flex-wrap:wrap;gap:3px}
@@ -3399,9 +3399,19 @@ function jjEstimateReset(){
 }
 engineDialog.addEventListener('close',jjEstimateReset);
 // Incomplete hands: disjoint groups plus bonuses on held tiles, without hypothetical draws.
+function jjScoreFormula(parts,total,groups=[]){
+ const bodies=groups.filter(g=>/^(순쯔|커쯔)/.test(g.label)).map(g=>g.label.startsWith('커쯔')?['커쯔',2]:['순쯔',1]);
+ const sums=new Map();
+ for(const [key,n] of parts){
+  const items=key==='몸통'&&n===bodies.reduce((a,b)=>a+b[1],0)?bodies:[[key,n]];
+  for(const [name,points] of items)if(points)sums.set(name,(sums.get(name)||0)+points);
+ }
+ const terms=[...sums].map(([name,n],i)=>(n<0?' − ':i?' + ':'')+name+' '+Math.abs(n)+'점');
+ return terms.join('')+(terms.length>1?' = '+total+'점':'');
+}
 function jjEstimateHand(g,ids,open){
  const full=rules11Score(ids,g.mode,g.dora.id,open);
- if(full)return {text:full.points+'점'+(full.points<rules11Min(g)?' 미달':''),lines:full.parts.map(([name,n])=>name+' '+n+'점')};
+ if(full)return {formula:jjScoreFormula(full.parts,full.points,full.groups)+(full.points<rules11Min(g)?' 미달':''),text:full.points+'점'+(full.points<rules11Min(g)?' 미달':''),lines:full.parts.map(([name,n])=>name+' '+n+'점')};
  const small=g.mode==='small',value=id=>Math.floor(id/4),name=n=>n===10?'發':n===11?'中':String(n);
  const fixed=[];
  for(let i=0;i+2<open.length;i+=3)fixed.push(open.slice(i,i+3).map(value).sort((a,b)=>a-b));
@@ -3433,8 +3443,9 @@ function jjEstimateHand(g,ids,open){
  if(red)lines.push('적패 '+red+'점');
  if(dora)lines.push('도라 '+dora+'점');
  lines.push('손패 미완성 · 지금 가진 패와 공개한 패 기준이에요. 화료 형태에 따라 보너스가 달라질 수 있어요.');
- if(red+dora)return {text:(best.parts.length?'예상 ':'보너스 ')+(best.total+red+dora)+'점',lines,partial:true};
- return {text:best.parts.length?(best.parts.length===1&&!fixed.length?best.parts[0].name:'부분 합계')+' '+best.total+'점':'완성된 족보 없음',lines,partial:true};
+ const formula=jjScoreFormula([...best.parts.map(p=>[p.name,p.points]),['적패',red],['도라',dora],['치·퐁',-fixed.length]],best.total+red+dora);
+ if(red+dora)return {formula,text:(best.parts.length?'예상 ':'보너스 ')+(best.total+red+dora)+'점',lines,partial:true};
+ return {formula,text:best.parts.length?(best.parts.length===1&&!fixed.length?best.parts[0].name:'부분 합계')+' '+best.total+'점':'완성된 족보 없음',lines,partial:true};
 }
 function jjRenderEstimate(g){
  const c=g?.controls;
@@ -3460,23 +3471,30 @@ function jjRenderEstimate(g){
    for(const line of z.lines)jjEstimateBody.append(roomNode('p',line));
   };
   add('현재 손패',current);
-  let summary='현재 '+current.text;
+  let summary=current.formula||'현재 '+current.text;
   if(win){
    const label=c.ron_score?'론':'쯔모';
-   summary=label+' '+win.points+'점';
+   summary=label+' · '+(jjScoreFormula(win.parts,win.points)||win.points+'점');
    if(c.ron_score)add('론 화료 시',{text:win.points+'점',lines:win.parts.map(([k,n])=>k+' '+n+'점')});
   }
   const selected=jjViewSelected();
   if(g.phase==='discard'&&g.turn===g.self&&ids.includes(selected)){
    const after=jjEstimateHand(g,ids.filter(id=>id!==selected),open);
    const brief=z=>z.text.replace('완성된 족보 없음','미완성').replace('부분 합계 ','부분 ');
-   summary=(win?summary:'현재 '+brief(current))+' → 버리면 '+brief(after);
+   summary+=' → 버리면 '+brief(after);
    add('선택한 패를 버리면',after);
   }
   jjEstimateBody.append(roomNode('small','화료 최소 '+rules11Min(g)+'점 · 선 보너스와 정산 제외. 손패가 완성돼야 화료할 수 있어요.'));
+  button.setAttribute('aria-label',summary+' · 점수 상세 보기');
   button.textContent=summary+' ⓘ';button.classList.toggle('jj-long-score',summary.length>19);
  }
  ruleHint.replaceChildren(button);
+ if(jjEstimateOn&&button.clientWidth){
+  const over=()=>button.scrollHeight>button.clientHeight+1||button.scrollWidth>button.clientWidth+1;
+  if(over())button.style.fontSize='12px';
+  if(over())button.textContent=button.textContent.replace(/ (\d+)점/g,'$1점').replace(/ ([+−=]) /g,'$1');
+  if(over()){button.style.fontSize='11px';button.style.letterSpacing='-.35px'}
+ }
 }
 const jjEstimateRender=renderMatchView;
 renderMatchView=function(){jjEstimateRender();jjRenderEstimate(jjViewMatch())};
