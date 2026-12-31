@@ -40,7 +40,13 @@ async function checkHandLayout(page,label){
  await set('discard');const drawn=await measure();fixed(before,drawn,'draw');
  assert.equal(drawn.tiles.length,before.tiles.length+1);
  const samePositions=(a,b)=>a.tiles.forEach((r,j)=>r.forEach((v,i)=>assert.ok(Math.abs(v-b.tiles[j][i])<=1,label+' tile moved '+JSON.stringify({a:a.tiles,b:b.tiles}))));
- samePositions(before,drawn);
+ const desktop=await page.evaluate(()=>!!document.querySelector('.engine-area .jj-match-center>.jj-fixed-actions'));
+ if(desktop){
+  const offset=m=>((m.tiles[0][0]+m.tiles.at(-1)[0]+m.tiles.at(-1)[2])-2*m.hand[0]-m.hand[2])/2;
+  assert.ok(Math.abs(offset(before))<=1&&Math.abs(offset(drawn))<=1,label+' visible hand off center '+JSON.stringify([offset(before),offset(drawn)]));
+  assert.ok(drawn.tiles[0][0]<before.tiles[0][0]-1,label+' hand should shift left for the draw');
+  assert.ok(await page.locator('#engine-hand button.engine-pick').last().evaluate(e=>e.classList.contains('drawn')),label+' draw on right');
+ }else samePositions(before,drawn);
  const picks=page.locator('#engine-hand .engine-pick');
  for(const index of [0,drawn.tiles.length-1]){
   await picks.nth(index).click();const selected=await measure();fixed(drawn,selected,'select');

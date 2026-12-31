@@ -1351,6 +1351,8 @@ body.jj-online #engine-dialog.jj-real #engine-hand{
  padding:11px 4px 3px;align-items:flex-end;justify-content:safe center;
  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overflow-anchor:none;
 }
+/* On desktop center only visible tiles. Keep the rail height and touch layout stable. */
+body.jj-online #engine-dialog.jj-real:not([data-landscape="true"]) .engine-area:has(.jj-match-center>.jj-fixed-actions) #engine-hand>.jj-draw-space{display:none}
 body.jj-online #engine-dialog.jj-real #engine-hand::-webkit-scrollbar{display:none}
 body.jj-online #engine-dialog.jj-real #engine-hand>.engine-pick{
  position:relative;box-sizing:border-box;flex-shrink:1;min-width:0;
