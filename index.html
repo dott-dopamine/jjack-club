@@ -2431,10 +2431,10 @@ function setLiveSound(s){soundMemory=s;try{localStorage.setItem('jjack_sound_v1'
 soundToggle.onclick=()=>{const s=loadSoundSettings();setLiveSound({...s,enabled:!s.enabled});if(!s.enabled)previewSound('turn')};volume.oninput=liveVolumeLabel;volume.onchange=()=>{setLiveSound({...loadSoundSettings(),volume:Number(volume.value)/100});previewSound('turn')};liveSoundSettings();
 function realUI(){const live=!!jjViewMatch();engineIntro.textContent=live?'서버 대전 · 내 손패만 표시합니다. 정상 종료 시 전적과 씨앗이 자동 반영됩니다.':demoIntro;$('engine-title').textContent=live?'🪺 온라인 참새작':demoTitle;$('engine-scenarios').classList.toggle('hidden',live);$('engine-close').textContent=live?(jjViewMatch().phase==='ended'?'결과 확인 · 광장으로':'광장으로 (대전 유지)'):'대기실로';if(!live){$('engine-pass').classList.remove('jj-next-hand','jj-response-pass');$('jj-winning-groups').classList.add('hidden');liveMsg.textContent='';$('engine-draw').textContent='패 뽑기';$('engine-pass').classList.remove('hidden');$('engine-ron').classList.remove('hidden');}}
 function jjNewConfirmedWin(previous,g){return !!(previous&&previous.id===g.id&&g.revision>previous.revision&&['ron','tsumo'].includes(g.result?.kind)&&(previous.series?.hand_no!==g.series?.hand_no||!['ron','tsumo'].includes(previous.result?.kind)))}
-function liveApply(g){if(!g||!g.id||!Number.isInteger(g.revision))return;if(liveMatch?.id===g.id&&g.revision<liveMatch.revision)return;const previous=liveMatch;const first=previous?.id!==g.id;if(first){liveSelected=null;liveLastRevision=-1;liveMsg.textContent=''}else if(previous?.series?.hand_no!==g.series?.hand_no){liveSelected=null;previewSound('shuffle')}liveMatch=g;roomData=null;previewMatch=null;roomDemo=false;
+function liveApply(g,deferRender=false){if(!g||!g.id||!Number.isInteger(g.revision))return;if(liveMatch?.id===g.id&&g.revision<liveMatch.revision)return;const previous=liveMatch;const first=previous?.id!==g.id;if(first){liveSelected=null;liveLastRevision=-1;liveMsg.textContent=''}else if(previous?.series?.hand_no!==g.series?.hand_no){liveSelected=null;previewSound('shuffle')}liveMatch=g;roomData=null;previewMatch=null;roomDemo=false;
  if(!engineDialog.open){if($('room-dialog').open)$('room-dialog').close();engineDialog.show()}
  if(jjNewConfirmedWin(previous,g))previewSound('win');else if(first&&g.revision===0)previewSound('shuffle');else if(!first&&g.revision>liveLastRevision){for(const e of (g.events||[]).filter(e=>e.revision>liveLastRevision)){if(e.kind==='draw')previewSound('draw');else if(e.kind==='discard')previewSound('discard');else if(['chi','pon','ron','tsumo','end'].includes(e.kind))previewSound('turn')}if(previous?.turn!==g.turn&&g.turn===g.self)previewSound('turn')}
- liveLastRevision=g.revision;if(!g.hand?.some(t=>t.id===liveSelected))liveSelected=null;renderMatchView()}
+ liveLastRevision=g.revision;if(!g.hand?.some(t=>t.id===liveSelected))liveSelected=null;if(!deferRender)renderMatchView()}
 function jjWinResults(g){const z=g?.result;return !z||!['ron','tsumo'].includes(z.kind)?[]:Array.isArray(z.winners)&&z.winners.length>1?z.winners:[z]}
 function jjWinName(g,z){return g.players.find(p=>p.seat===z.winner)?.nickname||'참새'}
 function jjRenderWinningGroups(g){const wins=jjWinResults(g),panel=$('jj-winning-groups');panel.replaceChildren();panel.classList.toggle('hidden',!wins.length);if(!wins.length)return;if(wins.length>1)panel.append(roomNode('h3','동시 론 · '+wins.length+'명 화료'));for(const z of wins){panel.append(roomNode('h3',(wins.length>1?jjWinName(g,z)+' · ':'화료 족보 · ')+z.points+'점'));if(wins.length>1)panel.append(roomNode('div','실제 획득 '+z.received+'점','small'));const list=roomNode('div',null,'jj-result-breakdown');for(const [name,points] of [...(z.parts||[]),['선 보너스',z.dealer_bonus||0]]){if(!points)continue;const row=roomNode('div');row.append(roomNode('span',name),roomNode('b',(points>0?'+':'')+points+'점'));list.append(row)}panel.append(list);const hand=(z.winning_hand||[]).map(t=>t.id),open=(z.open||[]).map(t=>t.id);let score=null;try{score=rules11Score(hand,g.mode,g.dora.id,open)}catch{}const canonical=parts=>JSON.stringify((parts||[]).filter(x=>x[1]!==0).map(x=>x.join(':')).sort());const groups=score&&score.points===z.score&&canonical(score.parts)===canonical(z.parts)?score.groups:[{label:jjPracticeState?'연습 화료 패':'서버 화료 패',tiles:[...hand,...open].map(id=>({id}))}];const grid=roomNode('div',null,'jj-result-groups');for(const group of groups){const box=roomNode('div'),tiles=roomNode('div',null,'jj-result-tiles');box.append(roomNode('small',group.label));for(const t of group.tiles)tiles.append(previewTile(t.id,true));box.append(tiles);grid.append(box)}panel.append(grid);}}
@@ -2456,35 +2456,49 @@ function jjPublicMatchLog(g){
 function jjDisplayOpenTiles(tiles){const ordered=[];for(let i=0;i<tiles.length;i+=3)ordered.push(...tiles.slice(i,i+3).sort((a,b)=>a.id-b.id));return ordered}
 function renderMatchView(){const g=jjViewMatch();if(!g)return;realUI();jjRenderWinningGroups(g);const locked=jjViewLocked(),mine=g.self===g.turn,turn=g.players.find(p=>p.seat===g.turn),c=g.controls||{},own=g.players.find(p=>p.seat===g.self);$('engine-info').textContent=roomModes[g.mode]+' · '+g.players.length+'인 · 남은 패 '+g.wall_count+'개';jjRenderAssistStatus(g);$('engine-status').textContent=g.phase==='ended'?'대전 종료':g.phase==='response'?(g.can_pass?'버림패 확인 · 선언 또는 패스':'다른 참새 응답 대기'):turn.nickname+' 차례 · '+(g.phase==='draw'?'패 뽑기':'버릴 패 선택');const status=$('engine-status');status.title=status.textContent;if(g.phase==='draw'||g.phase==='discard'){status.replaceChildren(roomNode('span',turn.nickname+' ','jj-turn-name'),roomNode('span','차례 · '+(g.phase==='draw'?'패 뽑기':'버릴 패 선택'),'jj-turn-action'))}$('engine-dora').replaceChildren(roomNode('span','공개 도라 '),previewTile(g.dora.id,true));$('engine-views').replaceChildren(roomNode('small','🔒 '+own.nickname+' 님의 시점 · '+(jjPracticeState?'CPU 연습':'서버 동기화')));const other=$('engine-players');other.replaceChildren();for(const p of g.players){const box=roomNode('div',null,'engine-person'+(p.seat===g.turn?' active':'')),av=roomNode('div');renderMemberRemotePortrait(av,p.look,112,!jjPracticeState);const nameLine=roomNode('div',null,'jj-player-name-line'),name=roomNode('b',p.nickname+(p.seat===g.self?' (나)':''));name.title=name.textContent;nameLine.append(name);if(p.open?.length){const op=roomNode('div',null,'jj-name-melds');op.dataset.seat=String(p.seat);op.dataset.count=String(p.open.length);op.tabIndex=0;op.setAttribute('role','region');op.setAttribute('aria-label',p.nickname+' 공개패 '+p.open.length+'개 · 좌우로 스크롤');op.title='공개패 · 좌우로 움직여 전체 보기';for(const t of jjDisplayOpenTiles(p.open))op.append(previewTile(t.id,true));nameLine.append(op)}box.append(av,nameLine,roomNode('small',p.points+'점 · 손패 '+p.count+'개','jj-player-score'));if(p.seat!==g.self){const backs=roomNode('div',null,'engine-backs');for(let i=0;i<p.count;i++)backs.append(roomNode('span',''));box.append(backs)}const ds=roomNode('div',null,'engine-discards jj-player-discard');ds.dataset.seat=String(p.seat);ds.dataset.count=String((p.discards||[]).length);ds.tabIndex=0;ds.setAttribute('role','region');ds.setAttribute('aria-label',p.nickname+' 버린 패 · 좌우로 스크롤');ds.title='좌우로 움직여 이전 버린 패 보기';for(const t of p.discards||[])ds.append(previewTile(t.id,true));box.append(ds);if(p.open?.length)box.querySelector('.jj-player-score').dataset.openCount=p.open.length;other.append(box)}
  const hand=$('engine-hand');hand.replaceChildren();let ids=g.hand.map(t=>t.id).sort((a,b)=>a-b);if(mine&&g.drawn!=null&&ids.includes(g.drawn))ids=ids.filter(t=>t!==g.drawn).concat(g.drawn);for(const t of ids){const b=roomNode('button',null,'engine-pick'+(t===jjViewSelected()?' chosen':'')+(mine&&t===g.drawn?' drawn':''));b.type='button';b.append(previewTile(t));b.disabled=locked||!(mine&&g.phase==='discard');b.onclick=()=>jjViewSelect(t);hand.append(b)}
+ // Reserve the drawn tile's footprint without creating an extra playable tile.
+ if(g.phase!=='ended'&&ids.length+(own.open?.length||0)===(g.mode==='small'?7:5)){
+  const slot=roomNode('span',null,'engine-pick drawn jj-draw-space');
+  slot.setAttribute('aria-hidden','true');slot.style.visibility='hidden';slot.style.pointerEvents='none';
+  slot.append(roomNode('span',null,'engine-tile'));hand.append(slot);
+ }
  $('engine-draw').textContent='패 뽑기';$('engine-draw').disabled=locked||!(mine&&g.phase==='draw');$('engine-discard').disabled=locked||!(mine&&g.phase==='discard'&&ids.includes(jjViewSelected()));$('engine-pass').disabled=locked||!g.can_pass;$('engine-pass').classList.toggle('hidden',!g.can_pass);$('engine-ron').disabled=locked||!c.can_ron;$('engine-ron').classList.remove('hidden');$('engine-tsumo').disabled=locked||!c.can_tsumo;claimRow.replaceChildren();for(const x of c.claims||[]){claimRow.append(roomButton((x.kind==='chi'?'치':'퐁')+' '+x.tiles.map(t=>Math.floor(t/4)===10?'發':Math.floor(t/4)===11?'中':Math.floor(t/4)).join('·'),()=>jjViewRequest(x.kind,{claim:x.tiles}),'outline',locked))}
  $('engine-last').replaceChildren(roomNode('span','최근 버림패 '),g.last?previewTile(g.last.id,true):roomNode('span','—'));const log=$('engine-log'),logKey=g.id+':'+g.revision;if(log.dataset.liveKey!==logKey){const y=log.scrollTop;const entries=jjPublicMatchLog(g);log.replaceChildren(...entries.map(label=>roomNode('div',label,'small')));log.dataset.liveKey=logKey;log.scrollTop=y;}
  ruleHint.replaceChildren();if(g.result){const z=g.result;if(z.kind==='draw')$('engine-status').textContent='무승부 · 패 소진';else{$('engine-status').textContent=(g.players.find(p=>p.seat===z.winner)?.nickname||'참새')+' '+(z.kind==='ron'?'론':'쯔모')+' '+z.points+'점!';if(z.kind==='ron'||z.kind==='tsumo')for(const w of jjWinResults(g))ruleHint.append(roomNode('div',(jjWinResults(g).length>1?jjWinName(g,w)+' · ':'')+'화료 '+w.score+'점 · 선 보너스 '+w.dealer_bonus+'점 · 실제 획득 '+w.received+'점','small'))}}else if(c.win_locked)ruleHint.textContent='이번 국 화료가 제한돼요.';else if(g.assist&&(c.ron_score||c.tsumo_score)){const z=c.ron_score||c.tsumo_score;ruleHint.textContent='화료 가능 · '+z.points+'점 · '+z.parts.map(x=>x[0]).join(' · ')}else if(g.phase==='response')ruleHint.textContent=g.can_pass?'가능한 선언 또는 패스를 선택하세요.':'다른 참새의 응답을 기다려요.';else ruleHint.textContent='';
 }
+let jjPendingRead=null;
 async function liveRequest(action='list',extra={}){
  if(!liveMatch||!memberToken)return false;
  const g=liveMatch,gen=liveGen,epoch=memberEpoch,t=memberToken,id=g.id;
  if(liveBusy){
-  if(action!=='list'&&liveInFlight==='list'&&!liveQueued){liveQueued={action,extra,id,revision:g.revision,gen,epoch};liveMsg.textContent='동기화 후 행동을 확인할게요.';renderMatchView();}
+  if(action!=='list'&&liveInFlight==='list'&&!liveQueued){liveQueued={action,extra,id,revision:g.revision,gen,epoch};if((action==='draw'||action==='discard')&&jjPendingRead?.id===id&&jjPendingRead.gen===gen){
+    jjPendingRead.superseded=true;jjPendingRead.controller.abort();
+   }else renderMatchView();}
   return false;
  }
  let succeeded=false,redraw=action!=='list';
  liveBusy=true;liveInFlight=action;
  if(redraw)renderMatchView();
+ const read=action==='list'?{id,gen,controller:new AbortController(),superseded:false}:null;
+ if(read)jjPendingRead=read;
+ const timeout=read?setTimeout(()=>read.controller.abort(),10000):null;
  try{
-  const res=await fetch(BASE+'/functions/v1/jjack-match-portal',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({token:t,match:id,revision:g.revision,action,...extra}),cache:'no-store',signal:AbortSignal.timeout(10000)});
+  const res=await fetch(BASE+'/functions/v1/jjack-match-portal',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({token:t,match:id,revision:g.revision,action,...extra}),cache:'no-store',signal:read?read.controller.signal:AbortSignal.timeout(10000)});
   const d=await res.json().catch(()=>({ok:false,code:'unavailable'}));
+  if(read?.superseded){succeeded=true;return false;}
   if(gen!==liveGen||epoch!==memberEpoch||t!==memberToken)return false;
   if(['session_invalid','closed'].includes(d.code)){clearMember();return false;}
   if(action==='ack'&&d.ok){liveMatch=null;liveSelected=null;liveGen++;engineDialog.close();openRoomLobby(false);return true;}
   if(d.match){
    const wasLost=v15TransportLost;v15TransportLost=false;
    if(action==='list'&&!wasLost&&liveSnapshotSame(liveMatch,d.match)){v15Clock(d.match);liveMatch=d.match;v15UpdateCountdown();}
-   else{liveApply(d.match);redraw=true;}
+   else{liveApply(d.match,true);redraw=true;}
   }else if(d.code==='unavailable'){v15TransportLost=true;redraw=true;}
   if(!d.ok)throw Error(liveErrors[d.code]||liveErrors.unavailable);
   liveMsg.textContent=d.cpu_retry?'CPU 참새 행동을 다시 확인하고 있어요.':'';if(action==='discard')liveSelected=null;succeeded=true;
- }catch(e){if(gen===liveGen&&epoch===memberEpoch){if(!navigator.onLine||e.name==='TypeError'||e.name==='TimeoutError'||e.name==='AbortError')v15TransportLost=true;liveMsg.textContent=e.message||liveErrors.unavailable;redraw=true;}}
+ }catch(e){if(read?.superseded){succeeded=true;return false;}if(gen===liveGen&&epoch===memberEpoch){if(!navigator.onLine||e.name==='TypeError'||e.name==='TimeoutError'||e.name==='AbortError')v15TransportLost=true;liveMsg.textContent=e.message||liveErrors.unavailable;redraw=true;}}
  finally{
+  if(read){clearTimeout(timeout);if(jjPendingRead===read)jjPendingRead=null;}
   if(gen===liveGen&&epoch===memberEpoch){
    liveBusy=false;liveInFlight=null;
    const queued=liveQueued;liveQueued=null;
@@ -2502,7 +2516,16 @@ const resetRoom12=resetRoomLobby;resetRoomLobby=function(){liveGen++;liveMatch=n
 for(const a of ['draw','discard','pass','ron','tsumo'])$('engine-'+a).onclick=()=>jjViewMatch()&&!roomDemo?jjViewRequest(a,a==='discard'?{tile:jjViewSelected()}:{}):(['ron','tsumo'].includes(a)?rules11Respond(a):previewAction(a));
 $('engine-close').onclick=()=>{if(liveMatch&&!roomDemo&&liveMatch.phase==='ended'){liveRequest('ack');return}if(liveBusy)return;engineDialog.close()};
 engineDialog.addEventListener('close',()=>{if(liveMatch&&!roomDemo){liveGen++;liveBusy=false;liveInFlight=null;liveQueued=null;liveMatch=null;liveSelected=null;liveLastRevision=-1;realUI()}});
-setInterval(()=>{if(liveMatch&&memberToken&&engineDialog.open&&!liveBusy)liveRequest()},1200);
+// Keep the existing heartbeat on own turns, hidden tabs and recovery.
+function jjMatchPollInterval(g){
+ return g&&!document.hidden&&!v15TransportLost&&navigator.onLine&&g.phase!=='ended'&&!g.series?.intermission&&
+ (g.phase==='response'||g.turn!==g.self)?650:1200;
+}
+function jjPollMatch(){
+ if(liveMatch&&memberToken&&engineDialog.open&&!liveBusy)void liveRequest();
+ setTimeout(jjPollMatch,jjMatchPollInterval(liveMatch));
+}
+setTimeout(jjPollMatch,650);
 
 // V14: the server is the only authority for online game rewards.
 const v14Receipt=roomNode('section',null,'notice hidden');v14Receipt.id='match-reward-receipt';v14Receipt.setAttribute('aria-live','polite');v14Receipt.style.cssText='margin:12px 0;padding:14px;border-radius:14px;border:1px solid #dce4c7;background:#f2f5e6';engineIntro.after(v14Receipt);
@@ -2528,7 +2551,7 @@ const v15Reasons={voluntary_leave:'참가자가 중도 이탈하여 대전이 �
 function v15Clock(g){if(g?.server_time&&Number.isFinite(Date.parse(g.server_time)))v15ClockBase={server:Date.parse(g.server_time),mono:performance.now()};else v15ClockBase=null}
 function v15Remaining(value){if(!v15ClockBase||!Number.isFinite(Date.parse(value)))return '—';let sec=Math.max(0,Math.ceil((Date.parse(value)-v15ClockBase.server-(performance.now()-v15ClockBase.mono))/1000));return Math.floor(sec/60)+'분 '+String(sec%60).padStart(2,'0')+'초'}
 function v15UpdateCountdown(){if(!engineDialog.open||!liveMatch)return;for(const el of v15Presence.querySelectorAll('[data-until]'))el.textContent=v15Remaining(el.dataset.until)}
-const v15Apply=liveApply;liveApply=function(g){if(!g||!g.id||!Number.isInteger(g.revision)||liveMatch?.id===g.id&&g.revision<liveMatch.revision)return;if(practiceFrame)closePractice(true);v15Clock(g);v15TransportLost=false;v15Resume.classList.add('hidden');v15Apply(g)};
+const v15Apply=liveApply;liveApply=function(g,deferRender=false){if(!g||!g.id||!Number.isInteger(g.revision)||liveMatch?.id===g.id&&g.revision<liveMatch.revision)return;if(practiceFrame)closePractice(true);v15Clock(g);v15TransportLost=false;v15Resume.classList.add('hidden');v15Apply(g,deferRender)};
 const v15Render=renderMatchView;renderMatchView=function(){v15Render();const g=jjViewMatch();if(!g)return;v15Presence.replaceChildren();v15Presence.classList.remove('hidden');if(jjPracticeState){v15Presence.append(roomNode('b','🪺 CPU 연습 · 서버 보상 없음'));const cards=$('engine-players').children;g.players.forEach((p,i)=>{if(p.cpu)cards[i]?.append(roomNode('small','🤖 CPU','jj-player-connection'))});return;}
  if(g.phase==='ended'&&g.result?.kind==='cancelled'){
   $('engine-status').textContent='대전 취소 · '+(g.result.reason==='voluntary_leave'?'참가자 중도 이탈':g.result.reason==='idle_timeout'?'진행 시간 초과':'복귀 시간 초과');ruleHint.textContent=v15Reasons[g.result.reason]||'정상적으로 완료되지 않은 대전이에요.';v14Receipt.replaceChildren(roomNode('b','대전 취소 · 씨앗 지급 없음'),roomNode('div','이 판은 승패·전적·도감에 반영되지 않아요.','small'));v14Receipt.classList.remove('hidden');v15Presence.classList.add('hidden');$('engine-close').textContent='취소 확인 · 광장으로';$('last-match-receipt').textContent='최근 대전 · 취소 (보상 및 전적 없음)';$('last-match-receipt').classList.remove('hidden');return;
