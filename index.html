@@ -1506,6 +1506,16 @@ body.jj-online #engine-dialog.jj-real[data-landscape="true"] #engine-hand>.engin
  }
 }
 </style>
+<style id="jj-quick-phrases">
+#jj-emoji-picker{max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain}
+#jj-emoji-picker .jj-phrase-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-top:1px solid #dedfcd;padding-top:6px;margin-top:2px}
+#jj-emoji-picker .jj-phrase-grid button{font-size:14px;font-weight:700;color:#52633e;background:#edf1df;white-space:nowrap}
+#jj-emoji-picker .jj-phrase-grid button:is(:hover,:focus-visible){background:#dce6ca}
+body.jj-online #engine-dialog.jj-real .jj-match-table .engine-person>div:first-child>.jj-emoji-bubble.jj-phrase{
+ top:0;left:0;right:auto;width:max-content;max-width:none;height:auto;padding:5px 7px;border:1px solid #b7c49f;border-radius:10px 10px 10px 2px;
+ font-size:clamp(12px,1vw,15px);line-height:1.25;font-weight:800;white-space:nowrap;color:#46583b;background:#fffdf5;
+}
+</style>
 <style id="jj-mobile-rule-note">
 /* Standalone rule note only: keep desktop and in-match rule views unchanged. */
 @media(max-width:600px){
@@ -3143,10 +3153,11 @@ function jjSyncActionPosition(){
  jjSyncFixedActions(active);
 }
 const jjMeldLiveRender=renderMatchView;renderMatchView=function(){jjMeldLiveRender();jjSyncActionPosition();const g=jjViewMatch();engineDialog.dataset.fitBoard=String(!!g&&(g.phase!=='ended'||g.series?.intermission===true));jjRenderEmoji()};
-const jjEmojis=['😊','😂','😭','😡','😱','😏','🤔','👏','💢','❤️'];
-const jjEmojiNames=['미소','웃음','슬픔','화남','놀람','능글','고민','박수','분노','하트'];
-const jjEmojiToggle=roomNode('button','😊','outline hidden');jjEmojiToggle.id='jj-emoji-toggle';jjEmojiToggle.type='button';jjEmojiToggle.title='이모지 감정 표현';jjEmojiToggle.setAttribute('aria-label','이모지 감정 표현');jjEmojiToggle.setAttribute('aria-expanded','false');jjEmojiToggle.setAttribute('aria-controls','jj-emoji-picker');engineDialog.append(jjEmojiToggle);
-const jjEmojiPicker=roomNode('div',null,'hidden');jjEmojiPicker.id='jj-emoji-picker';jjEmojiPicker.setAttribute('role','group');jjEmojiPicker.setAttribute('aria-label','감정 표현 선택');engineDialog.append(jjEmojiPicker);
+const jjQuickPhrases=['빨리해','헐','안돼','신난다','누구야?','나이스!','잠깐만','아깝다','ㅋㅋㅋ'];
+const jjEmojis=['😊','😂','😭','😡','😱','😏','🤔','👏','💢','❤️',...jjQuickPhrases];
+const jjEmojiNames=['미소','웃음','슬픔','화남','놀람','능글','고민','박수','분노','하트',...jjQuickPhrases];
+const jjEmojiToggle=roomNode('button','😊','outline hidden');jjEmojiToggle.id='jj-emoji-toggle';jjEmojiToggle.type='button';jjEmojiToggle.title='이모티콘과 한마디';jjEmojiToggle.setAttribute('aria-label','이모티콘과 한마디');jjEmojiToggle.setAttribute('aria-expanded','false');jjEmojiToggle.setAttribute('aria-controls','jj-emoji-picker');engineDialog.append(jjEmojiToggle);
+const jjEmojiPicker=roomNode('div',null,'hidden');jjEmojiPicker.id='jj-emoji-picker';jjEmojiPicker.setAttribute('role','group');jjEmojiPicker.setAttribute('aria-label','이모티콘과 한마디 선택');engineDialog.append(jjEmojiPicker);
 let jjEmojiBusy=false,jjEmojiNext=0,jjEmojiLocal=null,jjEmojiTimer=0;
 function jjEmojiAvailable(){const g=jjViewMatch();return !!(g&&engineDialog.open&&memberToken&&(g.phase!=='ended'||g.series?.intermission))}
 function jjCloseEmoji(){jjEmojiPicker.classList.add('hidden');jjEmojiToggle.setAttribute('aria-expanded','false')}
@@ -3176,7 +3187,7 @@ function jjRenderEmoji(){
   let bubble=portrait.querySelector('.jj-emoji-bubble');
   if(ms<=0){bubble?.remove();continue}
   if(!bubble){bubble=roomNode('span',null,'jj-emoji-bubble');bubble.setAttribute('role','status');portrait.append(bubble)}
-  const emoji=jjEmojis[reaction.id];if(bubble.textContent!==emoji)bubble.textContent=emoji;
+  bubble.classList.toggle('jj-phrase',reaction.id>=10);const emoji=jjEmojis[reaction.id];if(bubble.textContent!==emoji)bubble.textContent=emoji;
   bubble.setAttribute('aria-label',p.nickname+' '+jjEmojiNames[reaction.id]);next=Math.min(next,ms);
  }
  if(Number.isFinite(next))jjEmojiTimer=setTimeout(jjRenderEmoji,Math.max(25,next+15));
@@ -3192,7 +3203,9 @@ async function jjSendEmoji(id){
   if(d.ok&&d.reaction){const ms=jjEmojiDuration(d.reaction,Date.parse(d.server_time));jjEmojiLocal={match,reaction:d.reaction,deadline:performance.now()+ms};jjRenderEmoji()}else if(d.code!=='reaction_cooldown'){liveMsg.textContent='감정 표현을 보내지 못했어요. 다시 눌러 주세요.';}
  }catch{if(memberEpoch===epoch&&liveMatch?.id===match)liveMsg.textContent='감정 표현을 보내지 못했어요. 연결을 확인해 주세요.';}finally{jjEmojiBusy=false;if(liveMatch?.id===match)jjRenderEmoji()}
 }
-for(const [id,emoji] of jjEmojis.entries()){const b=roomNode('button',emoji);b.type='button';b.setAttribute('aria-label',jjEmojiNames[id]);b.onclick=()=>jjSendEmoji(id);jjEmojiPicker.append(b)}
+const jjPhraseGrid=roomNode('div',null,'jj-phrase-grid');
+for(const [id,emoji] of jjEmojis.entries()){const b=roomNode('button',emoji);b.type='button';b.setAttribute('aria-label',jjEmojiNames[id]);b.onclick=()=>jjSendEmoji(id);(id<10?jjEmojiPicker:jjPhraseGrid).append(b)}
+jjEmojiPicker.append(jjPhraseGrid);
 engineDialog.addEventListener('close',()=>{jjCloseEmoji();jjEmojiLocal=null;clearTimeout(jjEmojiTimer);jjEmojiToggle.classList.add('hidden')});
 
 
