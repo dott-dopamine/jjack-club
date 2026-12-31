@@ -50,9 +50,12 @@ async function checkPrivateEstimate(page){
   set(g);return {off,before,initial,selected,after,detail,disabled,restored,win,locked};
  });
  assert.ok(!result.off&&!result.locked);
- assert.match(result.initial,/내 예상 · 현재 4점 미달/);
- assert.match(result.selected,/버린 뒤 빨간 3·빨간 6 받으면 5점/);
- assert.equal(await page.evaluate(()=>jjEstimateHand({mode:'large',dora:{id:41}},[13,17,18,24,25],[],new Set([4,5,8,9,13,17,18,20,24,25,41])).wait),'3 받으면 5점 / 빨간 3 받으면 6점');
+ assert.match(result.initial,/현재 4점 미달/);
+ assert.match(result.selected,/현재 4점 미달 → 버리면 순쯔 1점/);
+ assert.deepEqual(await page.evaluate(()=>{
+  const score=(ids,mode='large',open=[])=>jjEstimateHand({mode,dora:{id:41}},ids,open).text;
+  return [score([13,17,18,24,25]),score([13,17,18,24,25,14]),score([13,17,18,24,25,12]),score([5,6,7,9,13]),score([5,9],'large',[12,13,14]),score([5,6,9,17,25,33,41],'small')];
+ }),['완성된 족보 없음','5점','6점','커쯔 2점','부분 합계 1점','머리 2점']);
  assert.match(result.detail,/적패 1점/);
  assert.match(result.disabled,/켜기/);
  assert.equal(result.restored,result.selected);
