@@ -30,6 +30,34 @@ async function checkResponseLayout(page,label){
  assert.ok(Math.abs(restored.rail[1]-before.rail[1])<=2,label+' rail did not restore');
 }
 // Measure every seat, not just the self card, through draw/select/discard.
+async function checkPrivateEstimate(page){
+ const result=await page.evaluate(()=>{
+  const g=jjViewMatch(),practice=!!jjPracticeState;
+  const set=x=>{if(practice)jjPracticeState=x;else liveMatch=x;renderMatchView()};
+  const test={...structuredClone(g),mode:'base',phase:'discard',turn:g.self,drawn:25,hand:[5,9,13,16,21,25].map(id=>({id})),dora:{id:10},last:null,controls:{},assist:false};
+  const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)};
+  const geometry=()=>[...document.querySelectorAll('.jj-match-table,.engine-person,#engine-hand,#engine-draw,#engine-status')].map(rect);
+  const text=()=>document.querySelector('#engine-hint .jj-estimate')?.textContent;
+  set(test);const off=text(),before=geometry();
+  test.assist=true;renderMatchView();const initial=text();
+  jjViewSelect(25);const selected=text(),after=geometry();
+  document.querySelector('.jj-estimate').click();const detail=jjEstimateBody.textContent;
+  jjEstimateToggle.click();const disabled=text();document.querySelector('.jj-estimate').click();
+  const restored=text();
+  test.controls={tsumo_score:{points:9,parts:[['몸통',2],['도라',7]]}};renderMatchView();const win=text();
+  test.controls={win_locked:true};renderMatchView();const locked=text();
+  if(practice)jjPracticeSelected=null;else liveSelected=null;
+  set(g);return {off,before,initial,selected,after,detail,disabled,restored,win,locked};
+ });
+ assert.ok(!result.off&&!result.locked);
+ assert.match(result.initial,/현재 4점 미달/);
+ assert.match(result.selected,/버린 후 대기 5점/);
+ assert.match(result.detail,/적패 1점/);
+ assert.match(result.disabled,/켜기/);
+ assert.equal(result.restored,result.selected);
+ assert.match(result.win,/쯔모 9점/);
+ assert.deepEqual(result.before,result.after);
+}
 async function checkHandLayout(page,label){
  const measure=()=>page.evaluate(()=>{const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10)};const h=document.getElementById('engine-hand');return {hand:rect(h),table:rect(document.querySelector('.jj-match-table')),status:rect(document.getElementById('engine-status')),middle:rect(document.querySelector('.jj-match-center>.engine-middle')),last:rect(document.querySelector('#engine-last>span:last-child')),seats:[...document.querySelectorAll('#engine-players .engine-person')].map(rect),tiles:[...h.querySelectorAll('button.engine-pick')].map(rect),scroll:h.scrollHeight,client:h.clientHeight,notice:document.getElementById('live-match-msg').textContent,gridRows:getComputedStyle(document.querySelector('.jj-match-table')).gridTemplateRows};});
  const fixed=(a,b,phase)=>{assert.equal(a.notice,'',label+' '+phase+' unexpected baseline notice');assert.equal(b.notice,'',label+' '+phase+' unexpected connection notice');for(const k of ['hand','table','status','middle','last'])for(let i=0;i<4;i++)assert.ok(Math.abs(a[k][i]-b[k][i])<=1,label+' '+phase+' '+k+' moved '+JSON.stringify({a,b}));for(let n=0;n<a.seats.length;n++)for(let i=0;i<4;i++)assert.ok(Math.abs(a.seats[n][i]-b.seats[n][i])<=1,label+' '+phase+' seat '+n+' moved '+JSON.stringify({a,b}));};
@@ -148,6 +176,7 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
    const geom=async()=>page.evaluate(()=>{const out={};for(const id of ['engine-players','engine-status','engine-hand','engine-draw','engine-discard','engine-ron','engine-tsumo','jj-emoji-toggle']){const el=document.getElementById(id),r=el.getBoundingClientRect();out[id]=[Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)];}return out;});
    const practiceGeom=await geom();
    await checkResponseLayout(page,'practice '+width+'x'+height);
+   await checkPrivateEstimate(page);
    await checkHandLayout(page,'practice '+width+'x'+height);
    assert.ok(practiceGeom['engine-hand'][2]>0);
    assert.equal(await page.locator('#engine-draw').isEnabled(),true);
@@ -202,6 +231,7 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
    assert.equal(probe.waiting,650);
    const onlineGeom=await geom();
    await checkResponseLayout(page,'online '+width+'x'+height);
+   await checkPrivateEstimate(page);
    await checkHandLayout(page,'online '+width+'x'+height);
    await checkPublicMeldAndBoard(page,'online 4 seats '+width+'x'+height);
    for(const id of ['engine-players','engine-status','engine-hand','engine-draw','engine-discard','engine-ron','engine-tsumo','jj-emoji-toggle']){

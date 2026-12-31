@@ -1339,6 +1339,19 @@ body.jj-online #engine-dialog.jj-real:not([data-mobile-pane="info"]) #engine-hin
 body.jj-online #engine-dialog.jj-real:not([data-mobile-pane="info"])[data-round-break="true"] #engine-hint:not(.jj-match-center>#engine-hint){display:block!important;visibility:hidden}
 </style>
 
+<style id="jj-private-estimate">
+body.jj-online #engine-dialog.jj-real #engine-hint>.jj-estimate{display:block;margin:auto;width:100%;height:100%;min-height:0;padding:0 1px;background:transparent;color:#526639;font:700 12px/1.15 system-ui;border:0;cursor:pointer;text-align:center;white-space:normal}
+#jj-estimate-detail{width:min(340px,94vw);max-height:80dvh;overflow:auto;padding:18px;color:#594735;background:#fffdf7;border:1px solid #dedfcd;border-radius:16px}
+#jj-estimate-detail h3{margin:0 0 10px}
+#jj-estimate-detail p{font-size:13px;margin:4px 0 12px}
+#jj-estimate-detail small{display:block;color:#756345}
+#jj-estimate-detail label{display:flex;align-items:center;gap:6px;min-height:44px;font-size:14px}
+#jj-estimate-detail input{width:18px;height:18px;accent-color:#758750}
+#jj-estimate-detail button{width:100%;min-height:44px;background:#687f48;color:white;border-radius:10px}
+@media(max-width:850px) and (max-height:600px) and (orientation:portrait){
+ body.jj-online #engine-dialog.jj-real #engine-hint>.jj-estimate{display:flex;justify-content:center;align-items:flex-start}
+}
+</style>
 <style id="jj-stable-hand-slot-v1">
 /* A drawn or selected tile must not change the height of the shared board grid. */
 body.jj-online #engine-dialog.jj-real #engine-hand{
@@ -3267,6 +3280,96 @@ const jjRoundLayoutRender=renderMatchView;renderMatchView=function(){
  if(jjRoundDetails.open)jjUpdateRoundDetails(g);
 };
 engineDialog.addEventListener('close',jjClearRoundLayout);
+// Private hand preview. Only the current viewpoint and public tiles are needed.
+const jjEstimateDialog=roomNode('dialog'),jjEstimateBody=roomNode('div');
+jjEstimateDialog.id='jj-estimate-detail';
+jjEstimateDialog.setAttribute('aria-label','내 손패 점수');
+const jjEstimateToggle=roomNode('input'),jjEstimateLabel=roomNode('label',''),jjEstimateClose=roomNode('button','닫기');
+jjEstimateToggle.type='checkbox';
+let jjEstimateOn=true;
+try{jjEstimateOn=localStorage.getItem('jj.scorePreview.v1')!=='off'}catch{}
+jjEstimateToggle.checked=jjEstimateOn;
+jjEstimateLabel.append(jjEstimateToggle,' 실시간 예상 점수 표시');
+jjEstimateClose.type='button';
+jjEstimateClose.onclick=()=>jjEstimateDialog.close();
+jjEstimateDialog.append(roomNode('h3','내 손패 점수'),jjEstimateBody,jjEstimateLabel,jjEstimateClose);
+document.body.append(jjEstimateDialog);
+jjEstimateToggle.onchange=()=>{
+ jjEstimateOn=jjEstimateToggle.checked;
+ try{localStorage.setItem('jj.scorePreview.v1',jjEstimateOn?'on':'off')}catch{}
+ renderMatchView();
+};
+function jjEstimateReset(){
+ if(jjEstimateDialog.open)jjEstimateDialog.close();
+ jjEstimateBody.replaceChildren();
+}
+engineDialog.addEventListener('close',jjEstimateReset);
+function jjEstimateHand(g,ids,open,seen){
+ const min=rules11Min(g),target=g.mode==='small'?8:6;
+ const score=h=>rules11Score(h,g.mode,g.dora.id,open);
+ const parts=z=>z.parts.map(([name,n])=>name+' '+n+'점').join(' · ');
+ if(ids.length+open.length===target){
+  const z=score(ids);
+  if(z)return {text:z.points+'점'+(z.points<min?' 미달':''),lines:[parts(z)]};
+ }else if(ids.length+open.length===target-1){
+  const possible=new Map();
+  for(let id=4;id<=47;id++){
+   if(seen.has(id))continue;
+   const z=score([...ids,id]);
+   if(!z)continue;
+   const v=Math.floor(id/4),name=v===11?'中':v===10?'發':(id%4===0?'적':'')+v;
+   possible.set(name,z);
+  }
+  const entries=[...possible],valid=entries.filter(([,z])=>z.points>=min);
+  if(entries.length){
+   const values=(valid.length?valid:entries).map(([,z])=>z.points),lo=Math.min(...values),hi=Math.max(...values);
+   return {text:(lo===hi?lo:lo+'~'+hi)+'점'+(valid.length?'':' 미달'),lines:entries.map(([n,z])=>n+' 추가 시 '+z.points+'점'+(z.points<min?' (미달)':'')+' · '+parts(z))};
+  }
+ }
+ const tiles=ids.concat(open);
+ return {text:'미완성',lines:['화료 형태 미완성 · 적패 '+tiles.filter(t=>t>=44||(t<40&&t%4===0)).length+'장 · 도라 '+tiles.filter(t=>Math.floor(t/4)===Math.floor(g.dora.id/4)).length+'장']};
+}
+function jjRenderEstimate(g){
+ const c=g?.controls;
+ if(!g?.assist||g.phase==='ended'||g.result||g.series?.intermission||c?.win_locked||!engineDialog.open){jjEstimateReset();return}
+ const win=c?.ron_score||c?.tsumo_score;
+ if(g.phase==='response'&&!win){jjEstimateReset();return}
+ const own=g.players.find(p=>p.seat===g.self);
+ if(!own||!g.dora||!g.hand?.length){jjEstimateReset();return}
+ const button=roomNode('button',null,'jj-estimate');
+ button.type='button';button.setAttribute('aria-haspopup','dialog');
+ button.onclick=()=>jjEstimateDialog.showModal();
+ jjEstimateBody.replaceChildren();
+ if(!jjEstimateOn){
+  if(ruleHint.textContent)return;
+  button.textContent='예상 점수 켜기 ⚙';
+  button.onclick=()=>{jjEstimateToggle.checked=true;jjEstimateToggle.onchange()};
+  if(jjEstimateDialog.open)jjEstimateDialog.close();
+ }else{
+  const ids=g.hand.map(t=>t.id),open=(own.open||[]).map(t=>t.id),seen=new Set([...ids,g.dora.id,g.last?.id]);
+  for(const p of g.players)for(const t of [...(p.discards||[]),...(p.open||[])])seen.add(t.id);
+  const label=win?(c.ron_score?'론':'쯔모'):ids.length+open.length===(g.mode==='small'?7:5)?'한 장 후':'현재';
+  const current=win?{text:win.points+'점',lines:[win.parts.map(([k,n])=>k+' '+n+'점').join(' · ')]}:jjEstimateHand(g,ids,open,seen);
+  const add=(name,z)=>{
+   jjEstimateBody.append(roomNode('b',name+' '+z.text));
+   for(const line of z.lines)jjEstimateBody.append(roomNode('p',line));
+  };
+  add(label,current);
+  let summary=label+' '+current.text;
+  const selected=jjViewSelected();
+  if(g.phase==='discard'&&g.turn===g.self&&ids.includes(selected)){
+   const after=jjEstimateHand(g,ids.filter(id=>id!==selected),open,seen);
+   summary+=' → 버린 후 대기 '+after.text;
+   add('버린 뒤 한 장 더 받으면',after);
+  }
+  jjEstimateBody.append(roomNode('small','최소 '+rules11Min(g)+'점 · 선 보너스와 정산 제외. 대기 점수는 한 장을 더 받는 경우로, 보이는 패를 제외한 가정이며 실제 남은 패나 론 가능 여부를 보장하지 않아요.'));
+  button.textContent=summary+' ⓘ';
+ }
+ ruleHint.replaceChildren(button);
+}
+const jjEstimateRender=renderMatchView;
+renderMatchView=function(){jjEstimateRender();jjRenderEstimate(jjViewMatch())};
+
 
 const jjMeldPreviewRender=renderEnginePreview;renderEnginePreview=function(){jjClearRoundLayout();$('engine-status').classList.remove('jj-win-status');jjSyncActionPosition();jjEmojiToggle.classList.add('hidden');if(!liveMatch)jjCloseEmoji();jjMeldPreviewRender()};
 for(const media of [jjPcMedia,jjTabletMedia,jjLandscapeMedia]){if(media.addEventListener)media.addEventListener('change',jjSyncActionPosition);else media.addListener(jjSyncActionPosition)}
