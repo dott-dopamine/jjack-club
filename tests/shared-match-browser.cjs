@@ -184,11 +184,12 @@ const sizes=[[320,568],[360,800],[375,667],[390,844],[412,915],[430,932],[667,37
    await page.waitForFunction(()=>jjPracticeState?.phase==='discard');
    await page.locator('#engine-hand .engine-pick').first().click();
    assert.equal(await page.locator('#engine-discard').isEnabled(),true);
+   assert.equal(await page.evaluate(()=>jjPracticeState.players.some(p=>'final_hand' in p)),false);
    await page.locator('#engine-discard').click();
    await page.waitForFunction(()=>jjPracticeState?.players[0].discards.length===1||jjPracticeState?.phase==='ended');
    const engine=page.frames().find(f=>f.parentFrame()===page.mainFrame());
    assert.ok(engine);
-   assert.equal(await page.evaluate(()=>jjPracticeState.players.some(p=>'final_hand' in p)),false);
+   assert.equal(await page.evaluate(()=>jjPracticeState.players.every(p=>('final_hand' in p)===(jjPracticeState.phase==='ended'))),true);
    await engine.evaluate(()=>{if(!game.ended)finish(-1,'무승부',null)});
    await page.waitForFunction(()=>jjPracticeState?.series?.intermission===true);
    assert.equal(await page.locator('#engine-pass').textContent(),'다시 한 판');
